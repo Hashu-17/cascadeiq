@@ -1,1 +1,1 @@
-fix: add missing AI columns to existing databases
+chore: bump pydantic and langchain-core
