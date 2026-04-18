@@ -1,1 +1,1 @@
-test: add AI integration verification
+fix: rename synthesis graph node to avoid state key clash
