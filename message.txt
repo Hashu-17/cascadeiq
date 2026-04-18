@@ -1,1 +1,1 @@
-fix: rename synthesis graph node to avoid state key clash
+fix: add missing AI columns to existing databases

@@ -84,5 +84,20 @@ def ensure_schema():
     if engine.dialect.name == "postgresql":
         with engine.begin() as connection:
             connection.execute(
+                text("ALTER TABLE incidents ADD COLUMN IF NOT EXISTS original_description VARCHAR")
+            )
+            connection.execute(
+                text("ALTER TABLE incidents ADD COLUMN IF NOT EXISTS ai_description VARCHAR")
+            )
+            connection.execute(
                 text("ALTER TABLE workflows ADD COLUMN IF NOT EXISTS hypotheses JSON")
+            )
+            connection.execute(
+                text("ALTER TABLE workflows ADD COLUMN IF NOT EXISTS ai_provider VARCHAR")
+            )
+            connection.execute(
+                text("ALTER TABLE workflows ADD COLUMN IF NOT EXISTS ai_model VARCHAR")
+            )
+            connection.execute(
+                text("ALTER TABLE workflows ADD COLUMN IF NOT EXISTS ai_error TEXT")
             )
