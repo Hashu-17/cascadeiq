@@ -2,10 +2,10 @@ fastapi==0.104.1
 uvicorn==0.24.0
 sqlalchemy==2.0.23
 psycopg2-binary==2.9.9
-pydantic==2.5.0
+pydantic==2.9.2
 redis==5.0.1
 python-dotenv==1.0.0
 
 langgraph==0.2.53
-langchain-core==0.3.22
+langchain-core==0.3.27
 langchain-ollama==0.2.2
