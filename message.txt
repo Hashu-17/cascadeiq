@@ -1,1 +1,1 @@
-feat: add OpenTelemetry tracing setup
+feat: instrument FastAPI with OpenTelemetry

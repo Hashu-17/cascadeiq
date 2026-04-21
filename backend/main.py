@@ -42,3 +42,6 @@ app.include_router(metrics_router)
 
 from observability.middleware import collect_request_metrics
 app.middleware('http')(collect_request_metrics)
+
+from observability.tracing import configure_tracing
+configure_tracing(app)
