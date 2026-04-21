@@ -1,5 +1,3 @@
-from collections.abc import Callable
-
 _AGENTS: dict[str, object] = {}
 
 def register_agent(name: str, agent: object) -> None:
