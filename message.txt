@@ -1,1 +1,1 @@
-feat: expose metrics in Prometheus text format
+fix: label request metrics by route template
