@@ -1,1 +1,1 @@
-feat: define Prometheus metric registry
+feat: expose metrics in Prometheus text format
