@@ -1,1 +1,1 @@
-feat: make AI reasoning optional via AI_ENABLED
+feat: fall back to heuristic agents when AI is unavailable
