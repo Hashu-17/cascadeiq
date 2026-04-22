@@ -1,1 +1,1 @@
-feat: instrument FastAPI with OpenTelemetry
+feat: trace reasoning graph nodes
