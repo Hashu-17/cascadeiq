@@ -1,0 +1,35 @@
+"""Deterministic analysis used when the LLM reasoning graph is unavailable."""
+from __future__ import annotations
+
+import agents  # noqa: F401  registers the built-in agents
+from agents.contracts import AgentInput
+from agents.runner import run_all_agents
+
+
+def run_heuristic_analysis(state: dict) -> dict:
+    payload = AgentInput(
+        incident_id=state["incident_id"],
+        service_name=state["service_name"],
+        incident_type=state["incident_type"],
+        raw_logs=state.get("raw_logs", ""),
+        metadata=state.get("metadata", {}),
+    )
+    result = run_all_agents(payload)
+    hypotheses = [h.model_dump(mode="json") for h in result.hypotheses]
+    if not hypotheses:
+        raise RuntimeError("no heuristic agent produced a hypothesis")
+    leading = max(hypotheses, key=lambda h: h["confidence"])
+    return {
+        "generated_description": state.get("original_description") or "",
+        "hypotheses": hypotheses,
+        "synthesis": {
+            "leading_agent": leading["agent_name"],
+            "probable_cause": leading["probable_cause"],
+            "confidence": leading["confidence"],
+            "recommendation": leading.get("recommendation") or "Inspect the affected service.",
+            "analysis_summary": f"Heuristic agents selected {leading['agent_name']}.",
+        },
+        "provider": "heuristic",
+        "model": "rule-based-agents",
+        "failed_agents": result.failed_agents,
+    }
