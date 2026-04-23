@@ -1,1 +1,1 @@
-feat: trace reasoning graph nodes
+feat: make AI reasoning optional via AI_ENABLED
