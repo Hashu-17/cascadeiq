@@ -1,1 +1,1 @@
-test: cover heuristic fallback in workflow engine
+fix: bound Redis connect and socket timeouts
