@@ -1,1 +1,1 @@
-feat: fall back to heuristic agents when AI is unavailable
+test: cover heuristic fallback in workflow engine
