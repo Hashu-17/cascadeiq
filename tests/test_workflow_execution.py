@@ -1,17 +1,9 @@
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from database import Base, Incident
-from orchestration.workflow_engine import process_workflow_incident
+from database import Incident
 from observability.trace_store import TraceStore
-import agents  # Ensure agents are registered
+from orchestration.workflow_engine import process_workflow_incident
 
 
-def test_process_workflow_incident_runs_agents_and_records_traces():
-    engine = create_engine("sqlite:///:memory:")
-    Base.metadata.create_all(bind=engine)
-    Session = sessionmaker(bind=engine)
-    session = Session()
-
+def test_process_workflow_incident_runs_agents_and_records_traces(db_session):
     incident = Incident(
         incident_id="inc-test-100",
         service_name="payment-service",
@@ -22,33 +14,60 @@ def test_process_workflow_incident_runs_agents_and_records_traces():
         incident_metadata={"version": "v2.4.1", "recent_deployment": True},
         status="ACTIVE",
     )
-    session.add(incident)
-    session.commit()
+    db_session.add(incident)
+    db_session.commit()
 
-    workflow = process_workflow_incident(incident, session)
+    workflow = process_workflow_incident(incident, db_session)
 
     assert workflow.status == "TRIAGED"
-    assert workflow.probable_cause is not None
-    assert "Redis" in workflow.probable_cause or "Recent deployment" in workflow.probable_cause
+    assert workflow.ai_provider == "heuristic"
+    assert "Redis" in workflow.probable_cause
     assert workflow.confidence > 0.70
-    assert len(workflow.hypotheses) >= 2
-
-    # Verify hypotheses include log-agent and deployment-agent
     agent_names = [h["agent_name"] for h in workflow.hypotheses]
     assert "log-agent" in agent_names
     assert "deployment-agent" in agent_names
 
-    # Verify traces were recorded in TraceStore
-    store = TraceStore(session)
-    traces = store.list_for_workflow(workflow.workflow_id)
-    assert len(traces) >= 5
+    stages = [t.stage for t in TraceStore(db_session).list_for_workflow(workflow.workflow_id)]
+    for stage in ("ingestion", "graph_start", "graph_completion"):
+        assert stage in stages
 
-    stages = [t.stage for t in traces]
-    assert "ingestion" in stages
-    assert "workflow_init" in stages
-    assert "agent_dispatch" in stages
-    assert "agent_execution" in stages
-    assert "triage" in stages
-    assert "completion" in stages
 
-    session.close()
+def test_ai_failure_falls_back_to_heuristics(db_session, monkeypatch):
+    from ai.settings import AISettings
+    import orchestration.workflow_engine as engine
+
+    monkeypatch.setattr(engine, "settings", AISettings(enabled=True, required=False))
+
+    def broken_graph(_state):
+        raise ConnectionError("ollama unreachable")
+
+    monkeypatch.setattr(engine, "run_reasoning_graph", broken_graph)
+    incident = Incident(incident_id="inc-ai-down", service_name="auth-service", severity="HIGH",
+                        incident_type="DB_CONNECTION_FAILURE", raw_logs="database pool exhausted",
+                        incident_metadata={}, status="ACTIVE")
+    db_session.add(incident)
+    db_session.commit()
+
+    workflow = process_workflow_incident(incident, db_session)
+
+    assert workflow.status == "TRIAGED"
+    assert workflow.ai_provider == "heuristic"
+    stages = [t.stage for t in TraceStore(db_session).list_for_workflow(workflow.workflow_id)]
+    assert "graph_failure" in stages
+
+
+def test_required_ai_failure_marks_workflow_failed(db_session, monkeypatch):
+    from ai.settings import AISettings
+    import orchestration.workflow_engine as engine
+
+    monkeypatch.setattr(engine, "settings", AISettings(enabled=True, required=True))
+    monkeypatch.setattr(engine, "run_reasoning_graph", lambda _s: (_ for _ in ()).throw(TimeoutError("slow")))
+    incident = Incident(incident_id="inc-ai-required", service_name="auth-service", severity="HIGH",
+                        incident_type="API_TIMEOUT", raw_logs="timeout", incident_metadata={}, status="ACTIVE")
+    db_session.add(incident)
+    db_session.commit()
+
+    workflow = process_workflow_incident(incident, db_session)
+
+    assert workflow.status == "AI_ANALYSIS_FAILED"
+    assert "TimeoutError" in workflow.ai_error
