@@ -1,1 +1,1 @@
-feat: keep live incident state in Redis
+test: cover Redis incident state and memory fallback
