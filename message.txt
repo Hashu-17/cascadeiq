@@ -1,1 +1,1 @@
-feat: store root cause analysis on workflows
+refactor: share incident ingestion across API and simulations
