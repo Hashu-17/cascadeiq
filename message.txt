@@ -1,1 +1,1 @@
-feat: store root cause analysis on workflows
+chore: add editorconfig for consistent formatting
