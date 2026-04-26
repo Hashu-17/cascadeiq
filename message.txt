@@ -1,1 +1,1 @@
-chore: add editorconfig for consistent formatting
+docs: add contributing guide
