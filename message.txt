@@ -1,1 +1,1 @@
-docs: add contributing guide
+refactor: share incident ingestion across API and simulations
