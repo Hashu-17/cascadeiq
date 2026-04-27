@@ -1,1 +1,1 @@
-feat: add fault injection to auth-service
+feat: call auth-service from payment-service
