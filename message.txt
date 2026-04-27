@@ -1,1 +1,1 @@
-feat: call auth-service from payment-service
+test: cover demo service fault injection
