@@ -1,1 +1,1 @@
-feat: keep rolling telemetry windows per service
+feat: detect API failures from telemetry windows
