@@ -1,1 +1,1 @@
-feat: add telemetry sample models and settings
+feat: keep rolling telemetry windows per service
