@@ -1,11 +1,25 @@
 global:
   scrape_interval: 15s
+  evaluation_interval: 15s
 
 scrape_configs:
   - job_name: cascadeiq-backend
     metrics_path: /metrics
+    scrape_interval: 5s
     static_configs:
       - targets: ["backend:8000"]
+        labels:
+          service: cascadeiq-backend
+  - job_name: demo-services
+    metrics_path: /metrics
+    scrape_interval: 5s
+    static_configs:
+      - targets: ["payment-service:9001"]
+        labels:
+          service: payment-service
+      - targets: ["auth-service:9002"]
+        labels:
+          service: auth-service
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
