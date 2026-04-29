@@ -1,1 +1,1 @@
-feat: detect API failures from telemetry windows
+test: cover failure detection thresholds
