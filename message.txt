@@ -1,1 +1,1 @@
-test: cover failure detection thresholds
+feat: open incidents from failure detections
