@@ -1,1 +1,1 @@
-test: cover telemetry collector probes
+feat: add telemetry API and start collector on startup
