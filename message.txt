@@ -1,1 +1,1 @@
-feat: correlate incidents across dependent services
+feat: load and correlate active incidents
