@@ -1,1 +1,1 @@
-feat: model service dependency topology
+feat: correlate incidents across dependent services
