@@ -11,6 +11,7 @@ if PROJECT_ROOT not in sys.path:
     # Allow backend code to import root-level packages like simulations
     sys.path.append(PROJECT_ROOT)
 
+from api.routes.correlations import router as correlations_router  # noqa: E402
 from api.routes.incidents import router as incidents_router  # noqa: E402
 from api.routes.metrics import router as metrics_router  # noqa: E402
 from api.routes.simulations import router as simulations_router  # noqa: E402
@@ -57,6 +58,7 @@ app.include_router(simulations_router)
 app.include_router(traces_router)
 app.include_router(metrics_router)
 app.include_router(telemetry_router)
+app.include_router(correlations_router)
 
 app.middleware("http")(collect_request_metrics)
 configure_tracing(app)
