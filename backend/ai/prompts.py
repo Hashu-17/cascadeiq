@@ -33,13 +33,17 @@ Service: {service_name}
 Incident type: {incident_type}
 Description: {description}
 Metadata: {metadata}
+Cross-service correlation: {correlation}
 """
 
 SYNTHESIS_PROMPT = """
 Synthesize the specialist hypotheses into an incident triage decision.
 Select or reconcile the strongest explanation, preserve uncertainty, cite the
 available evidence, and provide one actionable recommendation.
+If the correlation context shows an upstream dependency failing first, treat
+this incident as a symptom and attribute the cause to that dependency.
 
 Incident context: {context}
+Cross-service correlation: {correlation}
 Specialist hypotheses: {hypotheses}
 """

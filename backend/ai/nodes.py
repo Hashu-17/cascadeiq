@@ -18,7 +18,11 @@ def log_analysis_node(state: IncidentReasoningState, model) -> dict:
     return {"hypotheses": [result.model_dump()]}
 
 def deployment_analysis_node(state: IncidentReasoningState, model) -> dict:
-    result = model.with_structured_output(AIHypothesis).invoke(DEPLOYMENT_ANALYSIS_PROMPT.format(**state, description=state["generated_description"]))
+    prompt = DEPLOYMENT_ANALYSIS_PROMPT.format(
+        **{"correlation": "not available", **state},
+        description=state["generated_description"],
+    )
+    result = model.with_structured_output(AIHypothesis).invoke(prompt)
     result.agent_name = "deployment-agent"
     result.analyzed_at = result.analyzed_at or _now()
     return {"hypotheses": state.get("hypotheses", []) + [result.model_dump()]}
@@ -26,6 +30,7 @@ def deployment_analysis_node(state: IncidentReasoningState, model) -> dict:
 def synthesis_node(state: IncidentReasoningState, model) -> dict:
     result = model.with_structured_output(AISynthesis).invoke(SYNTHESIS_PROMPT.format(
         context={key: state.get(key) for key in ("service_name", "incident_type", "severity", "generated_description")},
+        correlation=state.get("correlation", "not available"),
         hypotheses=state.get("hypotheses", []),
     ))
     result.analyzed_at = result.analyzed_at or _now()
