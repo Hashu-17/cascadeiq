@@ -27,8 +27,11 @@ def test_process_workflow_incident_runs_agents_and_records_traces(db_session):
     assert "log-agent" in agent_names
     assert "deployment-agent" in agent_names
 
+    assert workflow.rca["root_cause_service"] == "payment-service"
+    assert workflow.rca["cascading"] is False
+
     stages = [t.stage for t in TraceStore(db_session).list_for_workflow(workflow.workflow_id)]
-    for stage in ("ingestion", "graph_start", "graph_completion"):
+    for stage in ("ingestion", "correlation", "graph_start", "graph_completion", "root_cause"):
         assert stage in stages
 
 
