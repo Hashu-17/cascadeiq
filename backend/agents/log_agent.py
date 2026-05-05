@@ -11,10 +11,14 @@ class LogAgent:
         confidence = 0.5
 
         rules = [
+            ("unreachable", "Service unreachable: container stopped or network partition", 0.86),
+            ("dependency", "Downstream dependency failure", 0.8),
             ("redis", "Redis timeout or connectivity issue", 0.82),
             ("timeout", "Upstream timeout", 0.74),
             ("database", "Database connection issue", 0.78),
             ("payment", "Payment processing failure", 0.70),
+            ("http 5", "API returning server errors", 0.72),
+            ("latency", "Elevated response latency", 0.68),
         ]
         for keyword, candidate, score in rules:
             if keyword in text:

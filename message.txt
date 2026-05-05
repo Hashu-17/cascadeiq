@@ -1,1 +1,1 @@
-feat: pass correlation context to the reasoning graph
+feat: recognise telemetry failure signals in log agent
