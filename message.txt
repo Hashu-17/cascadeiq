@@ -1,1 +1,1 @@
-test: cover telemetry driven incidents end to end
+fix: cap correlation score at 0.95

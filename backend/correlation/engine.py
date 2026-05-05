@@ -110,7 +110,7 @@ def correlate(
         cross_service = len(services) > 1
         span = (_aware(members[-1].timestamp) - _aware(members[0].timestamp)).total_seconds()
         proximity = max(0.0, 1 - span / max(window_seconds, 1))
-        score = round(min(0.99, 0.45 + 0.25 * cross_service + 0.1 * len(edges) + 0.2 * proximity), 2)
+        score = round(min(0.95, 0.45 + 0.25 * cross_service + 0.1 * len(edges) + 0.2 * proximity), 2)
         clusters.append(CorrelationCluster(
             correlation_id=f"corr-{root.incident_id[:8]}",
             incidents=members,
