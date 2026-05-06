@@ -14,6 +14,7 @@ if PROJECT_ROOT not in sys.path:
 from api.routes.correlations import router as correlations_router  # noqa: E402
 from api.routes.incidents import router as incidents_router  # noqa: E402
 from api.routes.metrics import router as metrics_router  # noqa: E402
+from api.routes.operations import router as operations_router  # noqa: E402
 from api.routes.simulations import router as simulations_router  # noqa: E402
 from api.routes.telemetry import router as telemetry_router  # noqa: E402
 from api.routes.traces import router as traces_router  # noqa: E402
@@ -59,6 +60,7 @@ app.include_router(traces_router)
 app.include_router(metrics_router)
 app.include_router(telemetry_router)
 app.include_router(correlations_router)
+app.include_router(operations_router)
 
 app.middleware("http")(collect_request_metrics)
 configure_tracing(app)
