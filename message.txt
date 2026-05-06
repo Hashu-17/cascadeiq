@@ -1,1 +1,1 @@
-feat: expose fault injection API
+test: cover fault injection API
