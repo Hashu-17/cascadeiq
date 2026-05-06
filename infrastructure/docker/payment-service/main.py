@@ -141,14 +141,23 @@ def clear_fault() -> dict:
     return fault.describe()
 
 
+_auth_client: httpx.AsyncClient | None = None
+
+
+def auth_client() -> httpx.AsyncClient:
+    global _auth_client
+    if _auth_client is None:
+        _auth_client = httpx.AsyncClient(timeout=2.5, trust_env=False)
+    return _auth_client
+
+
 @app.get("/api/pay")
 async def pay(amount: float = 42.0) -> Response:
     injected = await apply_fault("/api/pay")
     if injected is not None:
         return injected
     try:
-        async with httpx.AsyncClient(timeout=2.5) as client:
-            auth = await client.get(f"{AUTH_SERVICE_URL}/api/verify", headers=trace_headers())
+        auth = await auth_client().get(f"{AUTH_SERVICE_URL}/api/verify", headers=trace_headers())
     except httpx.HTTPError as exc:
         return JSONResponse({"detail": f"auth dependency unreachable: {type(exc).__name__}"}, status_code=502)
     if auth.status_code >= 400:
