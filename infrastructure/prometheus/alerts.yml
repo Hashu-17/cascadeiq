@@ -1,0 +1,30 @@
+groups:
+  - name: cascadeiq-service-health
+    rules:
+      - alert: ServiceDown
+        expr: cascadeiq_service_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service }} is unreachable from the telemetry collector"
+      - alert: HighApiErrorRate
+        expr: cascadeiq_service_error_rate > 0.3
+        for: 30s
+        labels:
+          severity: high
+        annotations:
+          summary: "{{ $labels.service }} error rate is {{ $value | humanizePercentage }}"
+      - alert: HighApiLatency
+        expr: cascadeiq_service_latency_p95_seconds > 1.5
+        for: 1m
+        labels:
+          severity: high
+        annotations:
+          summary: "{{ $labels.service }} p95 latency is {{ $value }}s"
+      - alert: CorrelatedFailure
+        expr: cascadeiq_correlation_clusters > 0
+        labels:
+          severity: high
+        annotations:
+          summary: "Failures on dependent services are correlated"
