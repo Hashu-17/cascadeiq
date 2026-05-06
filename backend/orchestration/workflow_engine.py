@@ -8,12 +8,14 @@ from sqlalchemy.orm import Session
 from ai.errors import format_ai_error
 from ai.graph import run_reasoning_graph
 from ai.settings import settings
+from correlation.service import correlation_for_incident, describe_correlation
 from database import Incident, Workflow
 from observability.prometheus import WORKFLOW_DURATION, WORKFLOWS_COMPLETED
 from observability.trace_store import TraceStore
 from observability.tracing import span
 from orchestration.heuristics import run_heuristic_analysis
 from orchestration.state_manager import WorkflowStateManager
+from rca.service import compute_rca
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +60,15 @@ def process_workflow_incident(incident: Incident, db: Session) -> Workflow:
       status="completed",
     )
 
+    cluster = correlation_for_incident(db, incident.incident_id)
+    correlation_context = describe_correlation(cluster, incident.service_name)
+    trace_store.record(
+      workflow_id=workflow.workflow_id,
+      stage="correlation",
+      message=correlation_context,
+      status="completed",
+    )
+
     state_manager.update_status(workflow, "AI_ANALYSIS_RUNNING")
     provider_label = settings.model if settings.enabled else "heuristic agents"
     trace_store.record(
@@ -76,6 +87,7 @@ def process_workflow_incident(incident: Incident, db: Session) -> Workflow:
       "original_description": incident.description or "",
       "raw_logs": incident.raw_logs or "",
       "metadata": incident.incident_metadata or {},
+      "correlation": correlation_context,
       "provider": "ollama",
       "model": settings.model,
     }
@@ -122,10 +134,18 @@ def process_workflow_incident(incident: Incident, db: Session) -> Workflow:
       duration_ms=_elapsed_ms(started),
     )
 
+    workflow.rca = compute_rca(db, incident, workflow, cluster=cluster, use_cluster=True)
+    trace_store.record(
+      workflow_id=workflow.workflow_id,
+      stage="root_cause",
+      message=(f"Root cause service {workflow.rca['root_cause_service']}: {workflow.rca['root_cause']}"),
+      status="completed",
+    )
     state_manager.update_status(workflow, "TRIAGED")
     WORKFLOWS_COMPLETED.labels(status="TRIAGED", provider=provider).inc()
     WORKFLOW_DURATION.labels(provider=provider).observe(time.perf_counter() - started)
     current.set_attribute("workflow.status", "TRIAGED")
+    current.set_attribute("rca.root_service", workflow.rca["root_cause_service"])
     db.commit()
     db.refresh(workflow)
     return workflow
