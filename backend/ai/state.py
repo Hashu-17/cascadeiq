@@ -9,6 +9,7 @@ class IncidentReasoningState(TypedDict, total=False):
   original_description: str
   raw_logs: str
   metadata: dict[str, Any]
+  correlation: str
   generated_description: str
   hypotheses: list[dict[str, Any]]
   synthesis: dict[str, Any]
