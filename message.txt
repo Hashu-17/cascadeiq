@@ -1,1 +1,1 @@
-feat: recognise telemetry failure signals in log agent
+test: cover telemetry driven incidents end to end
