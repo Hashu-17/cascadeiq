@@ -1,1 +1,1 @@
-chore: slim backend image and stamp app version
+fix: route trace requests through the API base URL
