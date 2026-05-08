@@ -1,1 +1,1 @@
-feat: add Prometheus alert rules
+chore: provision Jaeger datasource in Grafana
