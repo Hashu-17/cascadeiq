@@ -1,1 +1,1 @@
-fix: cap correlation score at 0.95
+feat: add fault injection client and scenarios
