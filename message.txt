@@ -1,1 +1,1 @@
-chore: add Makefile for common dev commands
+feat: serve the console from nginx with an API proxy
