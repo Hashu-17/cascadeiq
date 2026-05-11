@@ -1,1 +1,1 @@
-feat: add fault injection client and scenarios
+feat: expose fault injection API
