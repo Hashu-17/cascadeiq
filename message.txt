@@ -1,1 +1,1 @@
-feat: add service health panel
+feat: add fault injection panel
