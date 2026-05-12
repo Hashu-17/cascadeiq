@@ -1,1 +1,1 @@
-test: cover Prometheus exposition and tracing
+fix: reuse auth client connections in payment-service
