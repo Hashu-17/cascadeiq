@@ -1,1 +1,1 @@
-test: cover fault injection API
+test: cover Prometheus exposition and tracing
