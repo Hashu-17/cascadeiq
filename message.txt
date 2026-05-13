@@ -1,1 +1,1 @@
-fix: reuse auth client connections in payment-service
+feat: add Prometheus alert rules
