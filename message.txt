@@ -1,1 +1,1 @@
-feat: build operations dashboard in Grafana
+chore: slim backend image and stamp app version
