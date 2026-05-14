@@ -1,1 +1,1 @@
-chore: provision Jaeger datasource in Grafana
+feat: build operations dashboard in Grafana
