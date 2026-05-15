@@ -1,1 +1,1 @@
-feat: serve the console from nginx with an API proxy
+chore: run Jaeger, telemetry targets and Grafana provisioning in compose

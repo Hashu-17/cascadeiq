@@ -1,4 +1,7 @@
-version: '3.8'
+name: cascadeiq
+
+x-otel: &otel
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
 
 services:
   postgres:
@@ -11,18 +14,36 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cascadeiq"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
   redis:
     image: redis:7
     ports:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
   ollama:
     image: ollama/ollama:latest
+    profiles: ["ai"]
     ports:
       - "11434:11434"
     volumes:
       - ollama_data:/root/.ollama
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"
+      - "4318:4318"
   backend:
     build:
       context: .
@@ -30,39 +51,78 @@ services:
     ports:
       - "8000:8000"
     environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: cascadeiq-backend
       DATABASE_URL: postgresql://cascadeiq:cascadeiq@postgres:5432/cascadeiq
       REDIS_URL: redis://redis:6379
       LANGGRAPH_MODEL: qwen2.5:7b
       OLLAMA_BASE_URL: http://ollama:11434
-      AI_REQUIRED: "true"
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_REQUIRED: "false"
+      TELEMETRY_TARGETS: payment-service=http://payment-service:9001/api/pay,auth-service=http://auth-service:9002/api/verify
+      FAULT_TARGETS: payment-service=http://payment-service:9001,auth-service=http://auth-service:9002
+      TELEMETRY_INTERVAL_SECONDS: "5"
+      GRAFANA_PUBLIC_URL: http://localhost:3001
+      PROMETHEUS_PUBLIC_URL: http://localhost:9090
+      JAEGER_PUBLIC_URL: http://localhost:16686
     depends_on:
-      - postgres
-      - redis
-      - ollama
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      payment-service:
+        condition: service_started
+      auth-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
   frontend:
     build: ./frontend
     ports:
-      - "3000:3000"
-    environment:
-      REACT_APP_API_URL: http://localhost:8000
+      - "3000:80"
+    depends_on:
+      - backend
   payment-service:
     build: ./infrastructure/docker/payment-service
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: payment-service
+      AUTH_SERVICE_URL: http://auth-service:9002
     ports:
       - "9001:9001"
+    depends_on:
+      - auth-service
   auth-service:
     build: ./infrastructure/docker/auth-service
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: auth-service
     ports:
       - "9002:9002"
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v2.54.1
     ports:
       - "9090:9090"
     volumes:
-      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:11.2.2
     ports:
       - "3001:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/cascadeiq.json
+    volumes:
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+      - jaeger
 
 volumes:
   postgres_data:
