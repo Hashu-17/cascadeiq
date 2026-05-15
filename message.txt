@@ -1,1 +1,1 @@
-feat: add correlated failures panel
+feat: show root cause analysis in incident detail

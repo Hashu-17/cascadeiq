@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import AgentReasoningPanel from './AgentReasoningPanel';
+import RootCausePanel from './RootCausePanel';
 import TraceTimeline from './TraceTimeline';
 
-function IncidentDetail({ incident, traces = [], loadingTraces = false, onStatusChange }) {
+function IncidentDetail({ incident, traces = [], loadingTraces = false, onStatusChange, jaegerUrl }) {
   const [showRawLogs, setShowRawLogs] = useState(true);
 
   if (!incident) {
@@ -61,6 +62,12 @@ function IncidentDetail({ incident, traces = [], loadingTraces = false, onStatus
           </div>
         )}
       </div>
+
+      <RootCausePanel
+        rca={incident.rca}
+        traceId={incident.incident_metadata?.trace_id}
+        jaegerUrl={jaegerUrl}
+      />
 
       {/* Raw Telemetry Terminal */}
       <div className="telemetry-card">
