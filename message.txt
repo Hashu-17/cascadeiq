@@ -1,1 +1,1 @@
-test: add end-to-end fault injection script
+chore: configure ruff checks
