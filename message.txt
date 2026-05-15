@@ -1,1 +1,1 @@
-fix: route trace requests through the API base URL
+feat: serve the console from nginx with an API proxy
