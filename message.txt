@@ -1,1 +1,1 @@
-chore: add CI workflow for lint, config and image builds
+feat: add production compose stack
