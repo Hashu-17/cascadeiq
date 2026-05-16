@@ -1,1 +1,1 @@
-chore: add testing workflow
+chore: add CI workflow for lint, config and image builds
