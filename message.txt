@@ -1,1 +1,1 @@
-feat: add deploy and smoke test scripts
+chore: add pull request template
