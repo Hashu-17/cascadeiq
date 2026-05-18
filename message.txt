@@ -1,1 +1,1 @@
-chore: run Jaeger, telemetry targets and Grafana provisioning in compose
+feat: add operations API client
