@@ -1,1 +1,1 @@
-feat: add operations API client
+feat: add service health formatting helpers
