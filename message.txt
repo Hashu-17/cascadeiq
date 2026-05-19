@@ -1,1 +1,1 @@
-chore: add deploy workflow with GitHub environments
+docs: document deployment with GitHub Actions
