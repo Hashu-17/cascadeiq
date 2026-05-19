@@ -1,1 +1,1 @@
-feat: add fault injection panel
+feat: add correlated failures panel
