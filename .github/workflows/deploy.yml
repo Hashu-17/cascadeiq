@@ -1,0 +1,255 @@
+name: Deploy
+
+# Staging deploys after Testing passes on main; production deploys after
+# Testing passes on a v* tag, or on demand. Every run is recorded as a GitHub
+# deployment against the staging or production environment.
+on:
+  workflow_run:
+    workflows: [Testing]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: environment
+        required: true
+      image_tag:
+        description: Redeploy an existing image tag (rollback). Leave empty to build the selected ref.
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+  deployments: write
+
+jobs:
+  plan:
+    name: Plan release
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       (github.event.workflow_run.head_branch == 'main' ||
+        startsWith(github.event.workflow_run.head_branch, 'v')))
+    outputs:
+      enabled: ${{ steps.plan.outputs.enabled }}
+      environment: ${{ steps.plan.outputs.environment }}
+      sha: ${{ steps.plan.outputs.sha }}
+      image_tag: ${{ steps.plan.outputs.image_tag }}
+      build: ${{ steps.plan.outputs.build }}
+      namespace: ${{ steps.plan.outputs.namespace }}
+    steps:
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          INPUT_ENV: ${{ inputs.environment }}
+          INPUT_TAG: ${{ inputs.image_tag }}
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            environment="$INPUT_ENV"
+            sha="$GITHUB_SHA"
+          else
+            sha="$RUN_SHA"
+            case "$RUN_BRANCH" in
+              main) environment=staging ;;
+              *) environment=production ;;
+            esac
+          fi
+          if [ -n "$INPUT_TAG" ]; then
+            image_tag="$INPUT_TAG"; build=false
+          else
+            image_tag="sha-${sha:0:7}"; build=true
+          fi
+          enabled=false
+          if [ "$DEPLOY_ENABLED" = "true" ]; then
+            enabled=true
+          else
+            echo "::notice::Deployment skipped: set the repository variable DEPLOY_ENABLED=true after configuring environment secrets (see deploy/README.md)."
+          fi
+          {
+            echo "enabled=$enabled"
+            echo "environment=$environment"
+            echo "sha=$sha"
+            echo "image_tag=$image_tag"
+            echo "build=$build"
+            echo "namespace=${OWNER,,}"
+          } >> "$GITHUB_OUTPUT"
+          echo "### Release plan" >> "$GITHUB_STEP_SUMMARY"
+          echo "environment: \`$environment\`, image tag: \`$image_tag\`, deploy enabled: \`$enabled\`" >> "$GITHUB_STEP_SUMMARY"
+
+  images:
+    name: Publish ${{ matrix.image }} image
+    needs: plan
+    if: needs.plan.outputs.enabled == 'true' && needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - image: backend
+            context: .
+            file: backend/Dockerfile
+          - image: frontend
+            context: frontend
+            file: frontend/Dockerfile
+          - image: payment-service
+            context: infrastructure/docker/payment-service
+            file: infrastructure/docker/payment-service/Dockerfile
+          - image: auth-service
+            context: infrastructure/docker/auth-service
+            file: infrastructure/docker/auth-service/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          build-args: |
+            APP_VERSION=${{ needs.plan.outputs.image_tag }}
+          tags: |
+            ghcr.io/${{ needs.plan.outputs.namespace }}/cascadeiq-${{ matrix.image }}:${{ needs.plan.outputs.image_tag }}
+            ghcr.io/${{ needs.plan.outputs.namespace }}/cascadeiq-${{ matrix.image }}:${{ needs.plan.outputs.environment }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ needs.plan.outputs.sha }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  deploy:
+    name: Deploy to ${{ needs.plan.outputs.environment }}
+    needs: [plan, images]
+    if: >-
+      always() &&
+      needs.plan.outputs.enabled == 'true' &&
+      (needs.images.result == 'success' || needs.images.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ needs.plan.outputs.environment }}
+      url: ${{ steps.release.outputs.url }}
+    concurrency:
+      group: deploy-${{ needs.plan.outputs.environment }}
+      cancel-in-progress: false
+    env:
+      ENVIRONMENT: ${{ needs.plan.outputs.environment }}
+      IMAGE_TAG: ${{ needs.plan.outputs.image_tag }}
+      IMAGE_NAMESPACE: ${{ needs.plan.outputs.namespace }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - name: Check environment configuration
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          missing=""
+          [ -n "$DEPLOY_HOST" ] || missing="$missing DEPLOY_HOST"
+          [ -n "$DEPLOY_USER" ] || missing="$missing DEPLOY_USER"
+          [ -n "$DEPLOY_SSH_KEY" ] || missing="$missing DEPLOY_SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Environment '$ENVIRONMENT' is missing secrets:$missing (see deploy/README.md)"
+            exit 1
+          fi
+
+      - name: Write release configuration
+        id: release
+        env:
+          PUBLIC_HOST: ${{ vars.PUBLIC_HOST }}
+          PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+          HTTP_PORT: ${{ vars.HTTP_PORT }}
+          GRAFANA_PORT: ${{ vars.GRAFANA_PORT }}
+          PROMETHEUS_PORT: ${{ vars.PROMETHEUS_PORT }}
+          JAEGER_PORT: ${{ vars.JAEGER_PORT }}
+          OBS_BIND: ${{ vars.OBS_BIND }}
+          AI_ENABLED: ${{ vars.AI_ENABLED }}
+        run: |
+          if [ "$ENVIRONMENT" = "production" ]; then
+            defaults=(80 3001 9090 16686)
+          else
+            defaults=(8080 3101 9091 16687)
+          fi
+          http_port="${HTTP_PORT:-${defaults[0]}}"
+          host="${PUBLIC_HOST:-$DEPLOY_HOST}"
+          ai="${AI_ENABLED:-false}"
+          profiles=""
+          [ "$ai" = "true" ] && profiles="ai"
+          cat > deploy/release.env <<EOF
+          DEPLOY_ENVIRONMENT=$ENVIRONMENT
+          IMAGE_REGISTRY=ghcr.io
+          IMAGE_NAMESPACE=$IMAGE_NAMESPACE
+          IMAGE_TAG=$IMAGE_TAG
+          PUBLIC_HOST=$host
+          HTTP_PORT=$http_port
+          GRAFANA_PORT=${GRAFANA_PORT:-${defaults[1]}}
+          PROMETHEUS_PORT=${PROMETHEUS_PORT:-${defaults[2]}}
+          JAEGER_PORT=${JAEGER_PORT:-${defaults[3]}}
+          OBS_BIND=${OBS_BIND:-0.0.0.0}
+          AI_ENABLED=$ai
+          COMPOSE_PROFILES=$profiles
+          EOF
+          sed -i 's/^ *//' deploy/release.env
+          if [ -n "$PUBLIC_URL" ]; then
+            url="$PUBLIC_URL"
+          elif [ "$http_port" = "80" ]; then
+            url="http://$host"
+          else
+            url="http://$host:$http_port"
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "remote_dir=cascadeiq-$ENVIRONMENT" >> "$GITHUB_OUTPUT"
+          cat deploy/release.env
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Upload deployment bundle
+        env:
+          REMOTE_DIR: ${{ steps.release.outputs.remote_dir }}
+        run: |
+          ssh_cmd="ssh -i $HOME/.ssh/deploy_key -p $DEPLOY_PORT"
+          $ssh_cmd "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p $REMOTE_DIR"
+          rsync -az -e "$ssh_cmd" deploy infrastructure "$DEPLOY_USER@$DEPLOY_HOST:$REMOTE_DIR/"
+
+      - name: Roll out ${{ needs.plan.outputs.image_tag }}
+        env:
+          REMOTE_DIR: ${{ steps.release.outputs.remote_dir }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
+            "GHCR_USER='${{ github.actor }}' GHCR_TOKEN=\$(cat) bash $REMOTE_DIR/deploy/deploy.sh"
+
+      - name: Verify public endpoint
+        run: bash deploy/smoke_test.sh "${{ steps.release.outputs.url }}" 15
+
+      - name: Summarise deployment
+        if: always()
+        run: |
+          {
+            echo "### ${ENVIRONMENT} deployment"
+            echo "- image tag: \`$IMAGE_TAG\`"
+            echo "- url: ${{ steps.release.outputs.url }}"
+            echo "- commit: ${{ needs.plan.outputs.sha }}"
+          } >> "$GITHUB_STEP_SUMMARY"
