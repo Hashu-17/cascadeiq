@@ -4,8 +4,20 @@ import Navbar from './components/Navbar';
 import MetricsOverview from './components/MetricsOverview';
 import IncidentFeed from './components/IncidentFeed';
 import IncidentDetail from './components/IncidentDetail';
-import { fetchIncidents, simulateIncident, updateIncidentStatus } from './services/api';
+import ServiceHealthPanel from './components/ServiceHealthPanel';
+import FaultInjectionPanel from './components/FaultInjectionPanel';
+import CorrelationPanel from './components/CorrelationPanel';
+import { API_URL, fetchIncidents, simulateIncident, updateIncidentStatus } from './services/api';
 import { fetchWorkflowTraces } from './services/traces';
+import {
+  clearFault,
+  fetchCorrelations,
+  fetchFaults,
+  fetchFaultScenarios,
+  fetchOpsOverview,
+  fetchServiceHealth,
+  runFaultScenario,
+} from './services/operations';
 
 function App() {
   const [incidents, setIncidents] = useState([]);
@@ -15,6 +27,38 @@ function App() {
   const [loadingTraces, setLoadingTraces] = useState(false);
   const [error, setError] = useState(null);
   const [isSimulating, setIsSimulating] = useState(null);
+  const [view, setView] = useState('incidents');
+  const [services, setServices] = useState([]);
+  const [correlations, setCorrelations] = useState([]);
+  const [faults, setFaults] = useState({});
+  const [faultScenarios, setFaultScenarios] = useState({});
+  const [overview, setOverview] = useState(null);
+  const [topology, setTopology] = useState({});
+  const [faultBusy, setFaultBusy] = useState(null);
+
+  // Load operational telemetry: service health, correlations and fault state
+  const loadOperations = useCallback(async () => {
+    const [health, clusters, faultState] = await Promise.allSettled([
+      fetchServiceHealth(),
+      fetchCorrelations(),
+      fetchFaults(),
+    ]);
+    if (health.status === 'fulfilled') setServices(health.value);
+    if (clusters.status === 'fulfilled') setCorrelations(clusters.value);
+    if (faultState.status === 'fulfilled') setFaults(faultState.value.services || {});
+  }, []);
+
+  useEffect(() => {
+    fetchOpsOverview().then(setOverview).catch(() => setOverview(null));
+    fetchFaultScenarios().then(data => setFaultScenarios(data.scenarios || {})).catch(() => {});
+    fetch(`${API_URL}/api/topology`)
+      .then(res => (res.ok ? res.json() : { dependencies: {} }))
+      .then(data => setTopology(data.dependencies || {}))
+      .catch(() => {});
+    loadOperations();
+    const interval = setInterval(loadOperations, 5000);
+    return () => clearInterval(interval);
+  }, [loadOperations]);
 
   // Load incidents from backend
   const loadIncidents = useCallback(async (autoSelectFirst = false) => {
@@ -90,6 +134,33 @@ function App() {
     }
   }
 
+  async function handleRunFaultScenario(scenario) {
+    setFaultBusy(scenario);
+    setError(null);
+    try {
+      await runFaultScenario(scenario);
+      await loadOperations();
+    } catch (err) {
+      setError(err.message || `Fault scenario ${scenario} failed`);
+    } finally {
+      setFaultBusy(null);
+    }
+  }
+
+  async function handleClearFault(service) {
+    try {
+      await clearFault(service);
+      await loadOperations();
+    } catch (err) {
+      setError(err.message || `Unable to clear fault on ${service}`);
+    }
+  }
+
+  function handleSelectIncident(incidentId) {
+    setSelectedIncidentId(incidentId);
+    setView('incidents');
+  }
+
   // Handle incident status toggle (Active <-> Resolved)
   async function handleStatusChange(incidentId, newStatus) {
     try {
@@ -108,10 +179,17 @@ function App() {
 
   return (
     <div className="cascadeiq-app">
-      <Navbar onSimulate={handleSimulate} isSimulating={isSimulating} />
+      <Navbar
+        onSimulate={handleSimulate}
+        isSimulating={isSimulating}
+        view={view}
+        onViewChange={setView}
+        links={overview?.links}
+        environment={overview?.environment}
+      />
 
       <main className="main-content">
-        <MetricsOverview incidents={incidents} />
+        <MetricsOverview incidents={incidents} services={services} correlations={correlations} />
 
         {error && (
           <div className="error-banner">
@@ -121,7 +199,24 @@ function App() {
           </div>
         )}
 
-        {loading ? (
+        {view === 'services' && (
+          <div className="ops-grid">
+            <ServiceHealthPanel services={services} topology={topology} />
+            <FaultInjectionPanel
+              scenarios={faultScenarios}
+              faults={faults}
+              busy={faultBusy}
+              onRunScenario={handleRunFaultScenario}
+              onClearFault={handleClearFault}
+            />
+          </div>
+        )}
+
+        {view === 'correlations' && (
+          <CorrelationPanel correlations={correlations} onSelectIncident={handleSelectIncident} />
+        )}
+
+        {view === 'incidents' && (loading ? (
           <div className="loading-container">
             <div className="loading-spinner"></div>
             <p>Connecting to CascadeIQ Incident Mesh...</p>
@@ -139,9 +234,10 @@ function App() {
               traces={traces}
               loadingTraces={loadingTraces}
               onStatusChange={handleStatusChange}
+              jaegerUrl={overview?.links?.jaeger}
             />
           </div>
-        )}
+        ))}
       </main>
     </div>
   );

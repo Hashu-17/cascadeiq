@@ -1,1 +1,1 @@
-feat: show root cause analysis in incident detail
+feat: add operations views to the console
