@@ -1,36 +1,59 @@
 # CascadeIQ
 
-Incident Orchestration & Workflow Management Platform
+Incident response platform for containerised services. Detects API failures
+from live telemetry, correlates them across service dependencies and runs root
+cause analysis with LangGraph.
 
-A comprehensive system for incident generation, collection, processing, and orchestration with workflow automation and real-time monitoring.
+## Features
 
-## Quick Start
+- Continuous telemetry collection and API failure detection (error rate, latency, availability)
+- Cross-service failure correlation using a service dependency graph
+- Root cause analysis via LangGraph + Ollama, with rule-based agents as fallback
+- Fault injection for the demo services (`auth-service`, `payment-service`)
+- OpenTelemetry tracing (Jaeger), Prometheus metrics, Grafana dashboards
+- Live incident state in Redis, history in PostgreSQL
+
+## Quick start
 
 ```bash
-docker-compose up -d
+docker compose up -d --build
 ```
 
-Then navigate to:
-- Frontend: http://localhost:3000
-- Backend API: http://localhost:8000
-- API Docs: http://localhost:8000/docs
+| Service | URL |
+| --- | --- |
+| Console | http://localhost:3000 |
+| API docs | http://localhost:8000/docs |
+| Grafana | http://localhost:3001 |
+| Prometheus | http://localhost:9090 |
+| Jaeger | http://localhost:16686 |
 
-## Architecture
+Inject a failure:
 
-- **Backend**: FastAPI with SQLAlchemy ORM
-- **Frontend**: React 18 with real-time updates
-- **Database**: PostgreSQL 15
-- **Queue**: Redis 7
-- **Containerization**: Docker & Docker Compose
+```bash
+curl -X POST localhost:8000/api/faults/scenarios/auth-outage
+curl localhost:8000/api/correlations
+```
 
-## Development
+## Stack
 
-See [SETUP.md](SETUP.md) for detailed setup and development instructions.
+| Layer | Tech |
+| --- | --- |
+| API | FastAPI, SQLAlchemy, PostgreSQL, Redis |
+| Reasoning | LangGraph, Ollama (`qwen2.5:7b`) |
+| Observability | OpenTelemetry, Jaeger, Prometheus, Grafana |
+| Frontend | React, nginx |
 
-## Phase 3 Agents
+## Docs
 
-Log and deployment agents produce validated hypotheses for workflow analysis.
+- [SETUP.md](SETUP.md) - local development, configuration, tests
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [docs/OPERATIONS.md](docs/OPERATIONS.md) - fault injection and investigation
+- [deploy/README.md](deploy/README.md)
 
-Phase 3 and Phase 4 foundations are now represented by agent and observability modules.
+## CI/CD
 
-AI reasoning uses LangGraph with a local Ollama model and structured specialist outputs.
+| Workflow | Purpose |
+| --- | --- |
+| `CI` | lint, config validation, image builds |
+| `Testing` | pytest, Jest, end-to-end fault injection |
+| `Deploy` | GHCR images, staging / production rollout |

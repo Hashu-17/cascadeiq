@@ -50,14 +50,19 @@ synthesis prompt receives the same correlation context.
 
 ## Incident state
 
-PostgreSQL is the system of record. Redis (`backend/incident_state.py`) holds
-the live view: one hash per incident, active sets per service, detector
-cooldowns and a `cascadeiq:incident-events` pub/sub channel.
+PostgreSQL is the system of record. Redis (`backend/incident_state.py`) holds the live view:
+
+| Key | Type | Contents |
+| --- | --- | --- |
+| `cascadeiq:incident:<id>` | hash | status, service, workflow, root cause |
+| `cascadeiq:incidents:active` | set | active incident ids |
+| `cascadeiq:service:<name>:active` | set | active incident ids per service |
+| `cascadeiq:cooldown:<service>:<kind>` | string (TTL) | detector de-duplication |
+| `cascadeiq:incident-events` | pub/sub | state change events |
 
 ## Tracing and metrics
 
-The backend and demo services export OpenTelemetry spans over OTLP/HTTP to
-Jaeger. Ingestion, correlation, each LangGraph node and every probe produce
-spans, and incidents keep the trace id so the console links straight to Jaeger.
-`/metrics` exposes Prometheus counters, gauges and histograms that back the
-Grafana dashboard and alert rules.
+- Spans exported over OTLP/HTTP to Jaeger from the backend and both demo services
+- Spans for ingestion, correlation, each LangGraph node and each probe
+- Incidents store `trace_id`; the console links to the trace in Jaeger
+- `/metrics` serves Prometheus counters, gauges and histograms used by the dashboard and alert rules
