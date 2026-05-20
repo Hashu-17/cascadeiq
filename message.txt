@@ -1,1 +1,1 @@
-fix: sync frontend lockfile with package.json
+fix: use static job names in deploy workflow
