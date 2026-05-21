@@ -1,0 +1,8 @@
+project_id     = "my-gcp-project"
+ssh_public_key = "ssh-ed25519 AAAA... github-actions"
+admin_cidrs    = ["203.0.113.7/32"] # your own IP: curl -s ifconfig.me
+
+# region       = "us-central1"
+# zone         = "us-central1-a"
+# machine_type = "e2-medium"
+# staging_ports = true
