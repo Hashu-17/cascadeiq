@@ -1,17 +1,13 @@
 import React from 'react';
+import { summarizeServices } from '../utils/health';
 
-function MetricsOverview({ incidents = [] }) {
+function MetricsOverview({ incidents = [], services = [], correlations = [] }) {
   const total = incidents.length;
   const active = incidents.filter(i => i.status === 'ACTIVE').length;
   const critical = incidents.filter(i => i.severity === 'CRITICAL' && i.status === 'ACTIVE').length;
-  const services = new Set(incidents.map(i => i.service_name)).size;
-
-  const confidences = incidents
-    .filter(i => typeof i.confidence === 'number' && i.confidence > 0)
-    .map(i => i.confidence);
-  const avgConfidence = confidences.length
-    ? Math.round((confidences.reduce((a, b) => a + b, 0) / confidences.length) * 100)
-    : 78;
+  const detected = incidents.filter(i => i.incident_metadata?.source === 'telemetry').length;
+  const health = summarizeServices(services);
+  const unhealthy = health.degraded + health.down;
 
   return (
     <div className="metrics-grid">
@@ -27,14 +23,30 @@ function MetricsOverview({ incidents = [] }) {
       <div className="metric-card">
         <span className="metric-title">Monitored Services</span>
         <div className="metric-value-row">
-          <span className="metric-value">{services || 2}</span>
-          <span className="metric-badge success">HEALTHY</span>
+          <span className="metric-value">{health.total}</span>
+          <span className={`metric-badge ${unhealthy > 0 ? 'danger' : 'success'}`}>
+            {unhealthy > 0 ? `${unhealthy} UNHEALTHY` : 'HEALTHY'}
+          </span>
         </div>
-        <span className="metric-subtext">Telemetry & Prometheus scraping</span>
+        <span className="metric-subtext">Continuous telemetry probes</span>
       </div>
 
+      <div className="metric-card">
+        <span className="metric-title">Auto-detected Failures</span>
+        <div className="metric-value-row">
+          <span className="metric-value">{detected}</span>
+        </div>
+        <span className="metric-subtext">Incidents opened from API telemetry</span>
+      </div>
 
-
+      <div className="metric-card">
+        <span className="metric-title">Correlated Clusters</span>
+        <div className="metric-value-row">
+          <span className="metric-value">{correlations.length}</span>
+          {correlations[0] && <span className="metric-badge danger">root: {correlations[0].root_service}</span>}
+        </div>
+        <span className="metric-subtext">Failures linked across dependencies</span>
+      </div>
     </div>
   );
 }
