@@ -1,1 +1,1 @@
-docs: explain Terraform setup
+chore: validate Terraform in CI
