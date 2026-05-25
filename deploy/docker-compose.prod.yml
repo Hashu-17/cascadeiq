@@ -111,11 +111,26 @@ services:
   frontend:
     <<: *restart
     image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE}/cascadeiq-frontend:${IMAGE_TAG}
-    ports:
-      - "${HTTP_PORT:-80}:80"
     depends_on:
       backend:
         condition: service_healthy
+
+  caddy:
+    <<: *restart
+    image: caddy:2.8-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "127.0.0.1:${SMOKE_PORT:-8088}:8088"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./admin.caddy:/etc/caddy/admin.caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
 
   prometheus:
     <<: *restart
@@ -155,3 +170,5 @@ volumes:
   ollama_data:
   prometheus_data:
   grafana_data:
+  caddy_data:
+  caddy_config:

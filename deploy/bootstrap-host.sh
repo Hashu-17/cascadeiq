@@ -14,8 +14,8 @@ sudo apt-get install -y rsync openssl curl
 
 if command -v ufw >/dev/null 2>&1; then
   sudo ufw allow OpenSSH
-  # production: 80 3001 9090 16686, staging: 8080 3101 9091 16687
-  for port in 80 3001 9090 16686 8080 3101 9091 16687; do
+  # production: 80 443 3001 9090 16686, staging: 8080 3101 9091 16687
+  for port in 80 443 3001 9090 16686 8080 3101 9091 16687; do
     sudo ufw allow "${port}/tcp"
   done
 fi
