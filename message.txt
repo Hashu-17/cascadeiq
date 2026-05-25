@@ -1,1 +1,1 @@
-chore: add Trivy secret and dependency scanning
+chore: generate admin credentials during deploy

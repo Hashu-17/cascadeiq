@@ -25,6 +25,10 @@ if [ ! -f secrets.env ]; then
   } > secrets.env
 fi
 
+if ! grep -q '^ADMIN_PASSWORD=' secrets.env; then
+  echo "ADMIN_PASSWORD=$(openssl rand -hex 12)" >> secrets.env
+fi
+
 cat secrets.env release.env > .env
 set -a
 # shellcheck disable=SC1091
@@ -37,6 +41,13 @@ compose() {
 
 if [ -n "${GHCR_TOKEN:-}" ]; then
   echo "$GHCR_TOKEN" | docker login "${IMAGE_REGISTRY:-ghcr.io}" -u "${GHCR_USER:-deploy}" --password-stdin
+fi
+
+# Caddy basic auth entry for fault injection writes (user: admin)
+if [ ! -s admin.caddy ]; then
+  umask 077
+  hash="$(docker run --rm caddy:2.8-alpine caddy hash-password --plaintext "$ADMIN_PASSWORD")"
+  echo "admin $hash" > admin.caddy
 fi
 
 previous_tag=""
