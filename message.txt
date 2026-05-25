@@ -1,1 +1,1 @@
-chore: configure ruff checks
+chore: add testing workflow

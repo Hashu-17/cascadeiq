@@ -1,0 +1,111 @@
+name: Testing
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: testing-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-unit:
+    name: Backend tests (Python ${{ matrix.python }}, ${{ matrix.database }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.11"
+            database: sqlite
+          - python: "3.12"
+            database: sqlite
+          - python: "3.11"
+            database: postgres
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: cascadeiq
+          POSTGRES_PASSWORD: cascadeiq
+          POSTGRES_DB: cascadeiq_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cascadeiq" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      REDIS_URL: redis://localhost:6379
+      AI_ENABLED: "false"
+      TELEMETRY_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: Install dependencies
+        run: pip install -r backend/requirements-dev.txt
+      - name: Use PostgreSQL
+        if: matrix.database == 'postgres'
+        run: echo "DATABASE_URL=postgresql://cascadeiq:cascadeiq@localhost:5432/cascadeiq_test" >> "$GITHUB_ENV"
+      - name: Run pytest
+        run: pytest --junitxml=reports/pytest-${{ matrix.python }}-${{ matrix.database }}.xml
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-${{ matrix.python }}-${{ matrix.database }}
+          path: reports/
+
+  frontend-unit:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test -- --watchAll=false
+        env:
+          CI: "true"
+
+  e2e-fault-injection:
+    name: End-to-end fault injection
+    needs: [backend-unit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack
+        run: docker compose up -d --build --wait --wait-timeout 300
+        env:
+          AI_ENABLED: "false"
+      - name: Inject auth-service outage and verify detection, correlation and RCA
+        run: python3 scripts/e2e_fault_injection.py --timeout 180
+      - name: Smoke test through the frontend proxy
+        run: bash deploy/smoke_test.sh http://localhost:3000 10
+      - name: Dump logs on failure
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --tail=200 backend payment-service auth-service
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
