@@ -1,1 +1,1 @@
-chore: run Alertmanager and route Prometheus alerts
+test: unit test Prometheus alert rules

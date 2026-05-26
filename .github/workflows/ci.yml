@@ -44,6 +44,19 @@ jobs:
           docker run --rm --entrypoint promtool -v "$PWD/infrastructure/prometheus:/cfg" prom/prometheus:v2.54.1 check rules /cfg/alerts.yml
           sed 's#/etc/prometheus/alerts.yml#/cfg/alerts.yml#' infrastructure/prometheus/prometheus.yml > infrastructure/prometheus/ci-prometheus.yml
           docker run --rm --entrypoint promtool -v "$PWD/infrastructure/prometheus:/cfg" prom/prometheus:v2.54.1 check config /cfg/ci-prometheus.yml
+      - name: Unit test alert rules and check Alertmanager config
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/infrastructure/prometheus:/cfg" prom/prometheus:v2.54.1 test rules /cfg/alerts.test.yml
+          docker run --rm --entrypoint amtool -v "$PWD/infrastructure/alertmanager:/cfg" prom/alertmanager:v0.27.0 check-config /cfg/alertmanager.yml
+      - name: Validate Caddyfile
+        run: |
+          mkdir /tmp/caddy && cp deploy/Caddyfile /tmp/caddy/Caddyfile
+          hash="$(docker run --rm caddy:2.8-alpine caddy hash-password --plaintext ci)"
+          echo "admin $hash" > /tmp/caddy/admin.caddy
+          for site in ci.example.com :80; do
+            docker run --rm -e SITE_ADDRESS="$site" -v /tmp/caddy:/etc/caddy:ro caddy:2.8-alpine \
+              caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          done
       - name: Validate Grafana provisioning
         run: |
           python3 - <<'PY'

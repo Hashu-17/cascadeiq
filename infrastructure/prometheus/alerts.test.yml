@@ -1,0 +1,72 @@
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  - name: service down fires after 30s
+    interval: 15s
+    input_series:
+      - series: 'cascadeiq_service_up{service="auth-service"}'
+        values: "1 1 0 0 0 0 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: ServiceDown
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              service: auth-service
+            exp_annotations:
+              summary: "auth-service is unreachable from the telemetry collector"
+
+  - name: error rate alert reports the percentage
+    interval: 15s
+    input_series:
+      - series: 'cascadeiq_service_error_rate{service="payment-service"}'
+        values: "0.1 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HighApiErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: high
+              service: payment-service
+            exp_annotations:
+              summary: "payment-service error rate is 50%"
+
+  - name: healthy service stays quiet
+    interval: 15s
+    input_series:
+      - series: 'cascadeiq_service_up{service="payment-service"}'
+        values: "1 1 1 1 1 1 1 1 1 1"
+      - series: 'cascadeiq_service_error_rate{service="payment-service"}'
+        values: "0 0 0.05 0 0 0 0 0 0 0"
+      - series: 'cascadeiq_service_latency_p95_seconds{service="payment-service"}'
+        values: "0.1 0.2 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ServiceDown
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: HighApiErrorRate
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: HighApiLatency
+        exp_alerts: []
+
+  - name: correlation alert fires immediately
+    interval: 15s
+    input_series:
+      - series: "cascadeiq_correlation_clusters"
+        values: "0 2 2 2"
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: CorrelatedFailure
+        exp_alerts:
+          - exp_labels:
+              severity: high
+            exp_annotations:
+              summary: "Failures on dependent services are correlated"
