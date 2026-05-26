@@ -46,3 +46,21 @@ The **Services & Faults** tab of the console runs the same scenarios.
 | `GET /api/topology` | Dependency graph used for correlation |
 | `GET /api/ops/overview` | Environment, links, AI mode and state backend |
 | `GET /metrics` | Prometheus exposition |
+
+## Alerting
+
+Prometheus evaluates `infrastructure/prometheus/alerts.yml` and sends firing
+alerts to Alertmanager (port 9093), which forwards them to
+`POST /api/alerts/webhook`. Recent alerts: `GET /api/alerts`.
+
+| Alert | Fires when |
+| --- | --- |
+| `ServiceDown` | `cascadeiq_service_up == 0` for 30s |
+| `HighApiErrorRate` | error rate above 30% for 30s |
+| `HighApiLatency` | p95 latency above 1.5s for 1m |
+| `CorrelatedFailure` | correlated incident clusters exist |
+
+`ServiceDown` suppresses the other two alerts for the same service. Add Slack
+notifications by following the comment in `infrastructure/alertmanager/alertmanager.yml`.
+
+Test the rules: `promtool test rules infrastructure/prometheus/alerts.test.yml`.

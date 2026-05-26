@@ -12,6 +12,8 @@ cause analysis with LangGraph.
 - Fault injection for the demo services (`auth-service`, `payment-service`)
 - OpenTelemetry tracing (Jaeger), Prometheus metrics, Grafana dashboards
 - Live incident state in Redis, history in PostgreSQL
+- Alertmanager routing for the Prometheus alert rules
+- Terraform for the Google Cloud host, Caddy with automatic HTTPS, Trivy and CodeQL scanning
 
 ## Quick start
 
@@ -48,7 +50,8 @@ curl localhost:8000/api/correlations
 - [SETUP.md](SETUP.md) - local development, configuration, tests
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - [docs/OPERATIONS.md](docs/OPERATIONS.md) - fault injection and investigation
-- [deploy/README.md](deploy/README.md)
+- [deploy/README.md](deploy/README.md) - deployment, HTTPS
+- [deploy/terraform/README.md](deploy/terraform/README.md) - Google Cloud host
 
 ## CI/CD
 
@@ -56,4 +59,6 @@ curl localhost:8000/api/correlations
 | --- | --- |
 | `CI` | lint, config validation, image builds |
 | `Testing` | pytest, Jest, end-to-end fault injection |
+| `Security` | Trivy secret and vulnerability scans, dependency review |
+| `CodeQL` | static analysis for Python and JavaScript |
 | `Deploy` | GHCR images, staging / production rollout |
