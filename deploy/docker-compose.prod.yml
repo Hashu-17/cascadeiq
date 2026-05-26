@@ -1,0 +1,157 @@
+# Production stack built from images published to GHCR by the Deploy workflow.
+# Run from this directory: docker compose -f docker-compose.prod.yml --env-file .env up -d
+name: cascadeiq-${DEPLOY_ENVIRONMENT:-production}
+
+x-restart: &restart
+  restart: unless-stopped
+
+x-otel: &otel
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  DEPLOY_ENVIRONMENT: ${DEPLOY_ENVIRONMENT:-production}
+
+services:
+  postgres:
+    <<: *restart
+    image: postgres:15
+    environment:
+      POSTGRES_USER: cascadeiq
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: cascadeiq
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cascadeiq"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    <<: *restart
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  jaeger:
+    <<: *restart
+    image: jaegertracing/all-in-one:1.62.0
+    user: "0"
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      SPAN_STORAGE_TYPE: badger
+      BADGER_EPHEMERAL: "false"
+      BADGER_DIRECTORY_VALUE: /badger/data
+      BADGER_DIRECTORY_KEY: /badger/key
+      BADGER_SPAN_STORE_TTL: 72h
+    volumes:
+      - jaeger_data:/badger
+    ports:
+      - "${OBS_BIND:-0.0.0.0}:${JAEGER_PORT:-16686}:16686"
+
+  ollama:
+    <<: *restart
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    volumes:
+      - ollama_data:/root/.ollama
+
+  auth-service:
+    <<: *restart
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE:?set IMAGE_NAMESPACE}/cascadeiq-auth-service:${IMAGE_TAG:?set IMAGE_TAG}
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: auth-service
+
+  payment-service:
+    <<: *restart
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE}/cascadeiq-payment-service:${IMAGE_TAG}
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: payment-service
+      AUTH_SERVICE_URL: http://auth-service:9002
+    depends_on:
+      - auth-service
+
+  backend:
+    <<: *restart
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE}/cascadeiq-backend:${IMAGE_TAG}
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: cascadeiq-backend
+      APP_VERSION: ${IMAGE_TAG}
+      DATABASE_URL: postgresql://cascadeiq:${POSTGRES_PASSWORD}@postgres:5432/cascadeiq
+      REDIS_URL: redis://redis:6379
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_REQUIRED: "false"
+      LANGGRAPH_MODEL: ${LANGGRAPH_MODEL:-qwen2.5:7b}
+      OLLAMA_BASE_URL: http://ollama:11434
+      TELEMETRY_TARGETS: payment-service=http://payment-service:9001/api/pay,auth-service=http://auth-service:9002/api/verify
+      FAULT_TARGETS: payment-service=http://payment-service:9001,auth-service=http://auth-service:9002
+      GRAFANA_PUBLIC_URL: http://${PUBLIC_HOST:-localhost}:${GRAFANA_PORT:-3001}
+      PROMETHEUS_PUBLIC_URL: http://${PUBLIC_HOST:-localhost}:${PROMETHEUS_PORT:-9090}
+      JAEGER_PUBLIC_URL: http://${PUBLIC_HOST:-localhost}:${JAEGER_PORT:-16686}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      payment-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  frontend:
+    <<: *restart
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE}/cascadeiq-frontend:${IMAGE_TAG}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  prometheus:
+    <<: *restart
+    image: prom/prometheus:v2.54.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ../infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../infrastructure/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "${OBS_BIND:-0.0.0.0}:${PROMETHEUS_PORT:-9090}:9090"
+
+  grafana:
+    <<: *restart
+    image: grafana/grafana:11.2.2
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/cascadeiq.json
+    volumes:
+      - ../infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "${OBS_BIND:-0.0.0.0}:${GRAFANA_PORT:-3001}:3000"
+    depends_on:
+      - prometheus
+      - jaeger
+
+volumes:
+  postgres_data:
+  redis_data:
+  jaeger_data:
+  ollama_data:
+  prometheus_data:
+  grafana_data:
