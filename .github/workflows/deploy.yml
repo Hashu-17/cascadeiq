@@ -177,13 +177,14 @@ jobs:
           GRAFANA_PORT: ${{ vars.GRAFANA_PORT }}
           PROMETHEUS_PORT: ${{ vars.PROMETHEUS_PORT }}
           JAEGER_PORT: ${{ vars.JAEGER_PORT }}
+          ALERTMANAGER_PORT: ${{ vars.ALERTMANAGER_PORT }}
           OBS_BIND: ${{ vars.OBS_BIND }}
           AI_ENABLED: ${{ vars.AI_ENABLED }}
         run: |
           if [ "$ENVIRONMENT" = "production" ]; then
-            defaults=(80 3001 9090 16686 443 8088)
+            defaults=(80 3001 9090 16686 443 8088 9093)
           else
-            defaults=(8080 3101 9091 16687 8443 8188)
+            defaults=(8080 3101 9091 16687 8443 8188 9094)
           fi
           http_port="${HTTP_PORT:-${defaults[0]}}"
           https_port="${HTTPS_PORT:-${defaults[4]}}"
@@ -205,6 +206,7 @@ jobs:
           GRAFANA_PORT=${GRAFANA_PORT:-${defaults[1]}}
           PROMETHEUS_PORT=${PROMETHEUS_PORT:-${defaults[2]}}
           JAEGER_PORT=${JAEGER_PORT:-${defaults[3]}}
+          ALERTMANAGER_PORT=${ALERTMANAGER_PORT:-${defaults[6]}}
           OBS_BIND=${OBS_BIND:-0.0.0.0}
           AI_ENABLED=$ai
           COMPOSE_PROFILES=$profiles

@@ -95,6 +95,7 @@ services:
       GRAFANA_PUBLIC_URL: http://${PUBLIC_HOST:-localhost}:${GRAFANA_PORT:-3001}
       PROMETHEUS_PUBLIC_URL: http://${PUBLIC_HOST:-localhost}:${PROMETHEUS_PORT:-9090}
       JAEGER_PUBLIC_URL: http://${PUBLIC_HOST:-localhost}:${JAEGER_PORT:-16686}
+      ALERTMANAGER_PUBLIC_URL: http://${PUBLIC_HOST:-localhost}:${ALERTMANAGER_PORT:-9093}
     depends_on:
       postgres:
         condition: service_healthy
@@ -145,6 +146,15 @@ services:
     ports:
       - "${OBS_BIND:-0.0.0.0}:${PROMETHEUS_PORT:-9090}:9090"
 
+  alertmanager:
+    <<: *restart
+    image: prom/alertmanager:v0.27.0
+    volumes:
+      - ../infrastructure/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    ports:
+      - "${OBS_BIND:-0.0.0.0}:${ALERTMANAGER_PORT:-9093}:9093"
+
   grafana:
     <<: *restart
     image: grafana/grafana:11.2.2
@@ -172,3 +182,4 @@ volumes:
   grafana_data:
   caddy_data:
   caddy_config:
+  alertmanager_data:

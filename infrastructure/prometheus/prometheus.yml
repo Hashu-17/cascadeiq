@@ -5,6 +5,11 @@ global:
 rule_files:
   - /etc/prometheus/alerts.yml
 
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
 # Exported metrics carry their own `service` label; no static target labels
 # here, otherwise Prometheus renames them to `exported_service`.
 scrape_configs:

@@ -1,1 +1,1 @@
-feat: receive Alertmanager webhooks in the API
+chore: run Alertmanager and route Prometheus alerts
