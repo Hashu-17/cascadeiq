@@ -75,6 +75,12 @@ CORRELATION_CLUSTERS = Gauge(
     "Groups of correlated active incidents spanning services",
     registry=REGISTRY,
 )
+ALERTS_RECEIVED = Counter(
+    "cascadeiq_alerts_received_total",
+    "Alertmanager notifications received by the API",
+    ["alertname", "severity", "status"],
+    registry=REGISTRY,
+)
 FAULT_INJECTIONS = Counter(
     "cascadeiq_fault_injections_total",
     "Fault injections requested through CascadeIQ",

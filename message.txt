@@ -1,1 +1,1 @@
-chore: pass TLS settings and check fault auth in smoke test
+feat: receive Alertmanager webhooks in the API
