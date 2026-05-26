@@ -1,1 +1,1 @@
-feat: add deploy and smoke test scripts
+chore: add deploy workflow with GitHub environments
