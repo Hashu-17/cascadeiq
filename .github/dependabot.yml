@@ -1,38 +1,53 @@
 version: 2
 updates:
+  # Major bumps (langgraph 1.x, react 19, node 26, ...) change APIs and must move
+  # together with the pinned framework set, so they are done by hand.
   - package-ecosystem: pip
-    directory: /backend
+    directories:
+      - /backend
+      - /infrastructure/docker/payment-service
+      - /infrastructure/docker/auth-service
     schedule:
       interval: weekly
+    open-pull-requests-limit: 3
     groups:
-      python-minor:
+      python:
         update-types: [minor, patch]
-  - package-ecosystem: pip
-    directory: /infrastructure/docker/payment-service
-    schedule:
-      interval: weekly
-  - package-ecosystem: pip
-    directory: /infrastructure/docker/auth-service
-    schedule:
-      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /frontend
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    groups:
+      npm:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
-    directory: /backend
+    directories:
+      - /backend
+      - /frontend
     schedule:
       interval: weekly
-  - package-ecosystem: docker
-    directory: /frontend
-    schedule:
-      interval: weekly
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
   - package-ecosystem: terraform
     directory: /deploy/terraform
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

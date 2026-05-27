@@ -1,1 +1,1 @@
-fix: skip fault auth check when testing the dev stack
+chore: group Dependabot updates and skip major bumps
