@@ -1,1 +1,1 @@
-chore: validate Terraform in CI
+chore: enable Dependabot updates
