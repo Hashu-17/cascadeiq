@@ -1,1 +1,1 @@
-docs: document HTTPS, alerting and Terraform setup
+fix: pin Trivy action to a resolvable release
