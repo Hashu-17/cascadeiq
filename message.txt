@@ -1,1 +1,1 @@
-chore: define Terraform provider and network for GCP
+feat: provision the VM with Terraform
