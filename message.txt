@@ -1,1 +1,1 @@
-fix: keep service labels from scraped metrics
+chore: define Terraform provider and network for GCP
