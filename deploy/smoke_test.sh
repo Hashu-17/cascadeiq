@@ -38,5 +38,8 @@ check "api health"          "/health"                 "healthy"
 check "operations overview" "/api/ops/overview"       "incident_state_backend"
 check "telemetry"           "/api/telemetry/services" "payment-service"
 check "fault targets"       "/api/faults"             "auth-service"
-status "fault writes need auth" POST "/api/faults/auth-service" 401
+# The dev stack has no Caddy, so only the deployed stack enforces this.
+if [ "${CHECK_FAULT_AUTH:-1}" = "1" ]; then
+  status "fault writes need auth" POST "/api/faults/auth-service" 401
+fi
 echo "Smoke test passed for ${BASE_URL}"

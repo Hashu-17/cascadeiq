@@ -1,1 +1,1 @@
-fix: pin Trivy action to a resolvable release
+fix: skip fault auth check when testing the dev stack
