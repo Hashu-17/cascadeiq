@@ -64,7 +64,7 @@ if [ "${AI_ENABLED:-false}" = "true" ]; then
 fi
 
 status=0
-if bash smoke_test.sh "http://localhost:${HTTP_PORT:-80}"; then
+if bash smoke_test.sh "http://127.0.0.1:${SMOKE_PORT:-8088}"; then
   echo "$IMAGE_TAG" > .current_tag
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) ${IMAGE_TAG} ok" >> releases.log
   docker image prune -f >/dev/null
