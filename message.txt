@@ -1,1 +1,1 @@
-feat: provision the VM with Terraform
+docs: explain Terraform setup
