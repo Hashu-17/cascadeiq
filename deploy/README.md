@@ -1,120 +1,100 @@
-# Deploying CascadeIQ
+# Deployment
 
-CascadeIQ deploys as a Docker Compose stack on any Linux host you can reach
-over SSH (a cloud VM with 2 vCPU and 4 GB RAM is enough without Ollama; allow
-8 GB or more with AI reasoning enabled).
+## Requirements
 
-The `Deploy` GitHub Actions workflow builds the four application images, pushes
-them to GitHub Container Registry, copies this folder plus `infrastructure/` to
-the host and runs `deploy.sh`. Every run is recorded against a GitHub
-environment, so the repository's **Deployments** page shows what is live in
-`staging` and `production`, the commit it came from, the workflow log and the
-public URL.
+- Linux host with SSH access (Ubuntu 22.04+ tested)
+- 2 vCPU / 4 GB RAM, or 8 GB+ with `AI_ENABLED=true`
+- Docker Engine with the Compose plugin (`bootstrap-host.sh` installs it)
+
+## How it works
+
+1. `Testing` passes on `main` or a `v*` tag
+2. `Deploy` builds and pushes images to `ghcr.io/<owner>/cascadeiq-*`
+3. `deploy/` and `infrastructure/` are synced to the host over SSH
+4. `deploy.sh` pulls the images, restarts the stack, runs `smoke_test.sh` and rolls back on failure
 
 | Trigger | Environment |
 | --- | --- |
-| Testing workflow passes on `main` | `staging` |
-| Testing workflow passes on a `v*` tag | `production` |
-| Manual run (Actions > Deploy > Run workflow) | chosen environment, optional image tag for rollback |
+| push to `main` | `staging` |
+| tag `v*` | `production` |
+| manual dispatch | either, optional `image_tag` for rollback |
 
-## 1. Prepare the host
-
-```bash
-# on the server, as a sudo-capable user
-curl -fsSLO https://raw.githubusercontent.com/<owner>/<repo>/main/deploy/bootstrap-host.sh
-bash bootstrap-host.sh deploy      # installs Docker, rsync, opens ports with ufw
-```
-
-Log out and back in so the deploy user can run `docker` without sudo.
-
-Create a key pair for GitHub Actions and authorise it on the host:
+## Host setup
 
 ```bash
-ssh-keygen -t ed25519 -f cascadeiq_deploy -N "" -C "github-actions"
-cat cascadeiq_deploy.pub >> ~/.ssh/authorized_keys     # on the host, for the deploy user
+bash bootstrap-host.sh deploy
 ```
 
-Open these ports in your cloud firewall/security group as well:
+Re-login afterwards so `deploy` is in the `docker` group.
 
-| | production | staging |
+Generate a key for Actions and authorise it on the host:
+
+```bash
+ssh-keygen -t ed25519 -f cascadeiq_deploy -N "" -C github-actions
+cat cascadeiq_deploy.pub >> ~/.ssh/authorized_keys
+```
+
+Ports (open them in your cloud firewall too):
+
+| Service | production | staging |
 | --- | --- | --- |
-| Operations UI and API | 80 | 8080 |
+| Console / API | 80 | 8080 |
 | Grafana | 3001 | 3101 |
 | Prometheus | 9090 | 9091 |
 | Jaeger | 16686 | 16687 |
 
-One host can run both environments side by side; they use separate Compose
-projects, volumes and ports.
+Both environments can share one host.
 
-## 2. Configure GitHub
+## GitHub configuration
 
-In the repository go to **Settings > Environments** and create `staging` and
-`production`. For each environment add:
+Create the `staging` and `production` environments under **Settings > Environments**.
 
-**Secrets**
+Secrets (per environment):
 
 | Name | Value |
 | --- | --- |
-| `DEPLOY_HOST` | Server IP or DNS name |
-| `DEPLOY_USER` | SSH user (for example `deploy`) |
-| `DEPLOY_SSH_KEY` | Contents of the private key `cascadeiq_deploy` |
+| `DEPLOY_HOST` | host IP or DNS name |
+| `DEPLOY_USER` | SSH user |
+| `DEPLOY_SSH_KEY` | private key (`cascadeiq_deploy`) |
 
-**Variables (optional)**
+Variables (per environment, optional):
 
-| Name | Purpose |
-| --- | --- |
-| `PUBLIC_HOST` | Hostname shown in UI links if different from `DEPLOY_HOST` |
-| `PUBLIC_URL` | Full URL shown on the Deployments page (for example `https://ops.example.com`) |
-| `HTTP_PORT`, `GRAFANA_PORT`, `PROMETHEUS_PORT`, `JAEGER_PORT` | Override the default ports above |
-| `OBS_BIND` | `127.0.0.1` keeps Grafana, Prometheus and Jaeger off the public interface |
-| `AI_ENABLED` | `true` runs Ollama and the LangGraph reasoning graph |
-| `DEPLOY_PORT` | SSH port if not 22 |
+| Name | Default | Notes |
+| --- | --- | --- |
+| `PUBLIC_HOST` | `DEPLOY_HOST` | host used in console links |
+| `PUBLIC_URL` | `http://PUBLIC_HOST[:HTTP_PORT]` | environment URL |
+| `HTTP_PORT` | 80 / 8080 | |
+| `GRAFANA_PORT` | 3001 / 3101 | |
+| `PROMETHEUS_PORT` | 9090 / 9091 | |
+| `JAEGER_PORT` | 16686 / 16687 | |
+| `OBS_BIND` | `0.0.0.0` | `127.0.0.1` to keep observability ports private |
+| `AI_ENABLED` | `false` | starts Ollama |
+| `DEPLOY_PORT` | 22 | |
 
-For `production`, enable **Required reviewers** under deployment protection
-rules. Production runs then wait for approval and show as *Waiting* on the
-Deployments page until someone approves them.
+Repository variable: `DEPLOY_ENABLED=true`. Without it the rollout job is skipped.
 
-Finally add a repository variable (**Settings > Secrets and variables >
-Actions > Variables**): `DEPLOY_ENABLED` = `true`. Until it is set the Deploy
-workflow only plans the release and skips the rollout, so tests can run on a
-fresh fork without failing deployments.
+Add required reviewers to `production` to gate releases.
 
-The workflow uses the built-in `GITHUB_TOKEN` to push images and to let the
-host pull them for the duration of the deployment, so no registry secret is
-required.
+Images are pushed and pulled with `GITHUB_TOKEN`; no registry secret is needed.
 
-## 3. Ship
+## Releasing
 
 ```bash
-git push origin main                 # Testing -> Deploy to staging
-git tag v1.0.0 && git push origin v1.0.0   # Testing -> Deploy to production
+git push origin main                       # staging
+git tag v1.0.0 && git push origin v1.0.0   # production
 ```
 
-Rollback: Actions > Deploy > Run workflow, pick the environment and enter a
-previous image tag such as `sha-1a2b3c4` (listed in the Deployments history and
-in `releases.log` on the host). `deploy.sh` also rolls back automatically when
-the post-deploy smoke test fails.
+Rollback: run `Deploy` manually with a previous `image_tag` (e.g. `sha-1a2b3c4`).
+Past tags are listed in `releases.log` on the host.
 
-## Manual deployment without GitHub Actions
+## Manual deploy
 
 ```bash
-rsync -az deploy infrastructure deploy@server:cascadeiq-production/
-ssh deploy@server
+rsync -az deploy infrastructure deploy@host:cascadeiq-production/
+ssh deploy@host
 cd cascadeiq-production/deploy
-cp .env.example release.env    # set IMAGE_NAMESPACE, IMAGE_TAG and PUBLIC_HOST
-echo "$TOKEN" | GHCR_USER=<github-user> GHCR_TOKEN=$(cat) bash deploy.sh
+cp .env.example release.env   # set IMAGE_NAMESPACE, IMAGE_TAG, PUBLIC_HOST
+GHCR_USER=<user> GHCR_TOKEN=<token> bash deploy.sh
 ```
 
-`deploy.sh` generates `secrets.env` with random PostgreSQL and Grafana
-passwords on the first run; read it on the host to log in to Grafana as
-`admin`.
-
-## Files
-
-| File | Purpose |
-| --- | --- |
-| `docker-compose.prod.yml` | Production stack built from published images |
-| `deploy.sh` | Pull, start, smoke test and roll back on failure |
-| `smoke_test.sh` | UI, API, telemetry and fault target checks |
-| `bootstrap-host.sh` | One-time Docker and firewall setup |
-| `.env.example` | Release settings for manual deploys |
+`secrets.env` (Postgres and Grafana admin passwords) is generated on first run.

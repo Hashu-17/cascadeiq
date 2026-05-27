@@ -1,1 +1,1 @@
-docs: describe architecture and operations runbook
+docs: refresh setup and project overview

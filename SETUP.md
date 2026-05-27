@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Docker & Docker Compose
+- Docker & Docker Compose v2
 - Node.js 18+ (for local development)
 - Python 3.11+ (for local development)
 
@@ -12,18 +12,21 @@
 
 1. **Start all services**:
    ```bash
-   docker-compose up -d
+   docker compose up -d --build
    ```
 
 2. **Verify services are healthy**:
    ```bash
-   docker-compose ps
+   docker compose ps
    ```
 
 3. **Access the application**:
-   - Frontend: http://localhost:3000
+   - Operations console: http://localhost:3000
    - Backend API: http://localhost:8000
    - API Documentation: http://localhost:8000/docs
+   - Grafana: http://localhost:3001 (anonymous viewer, `admin`/`admin` to edit)
+   - Prometheus: http://localhost:9090
+   - Jaeger: http://localhost:16686
    - PostgreSQL: localhost:5432
    - Redis: localhost:6379
 
@@ -31,12 +34,15 @@
 
 **Backend**:
 ```bash
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+pip install -r backend/requirements-dev.txt
 cd backend
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn main:app --reload
+AI_ENABLED=false uvicorn main:app --reload
 ```
+
+Defaults: PostgreSQL on localhost if `psycopg2` is installed, otherwise SQLite.
+Incident state falls back to in-memory when Redis is down.
 
 **Frontend**:
 ```bash
@@ -45,32 +51,54 @@ npm install
 npm start
 ```
 
+The development server proxies `/api` to `http://localhost:8000`.
+
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `TELEMETRY_TARGETS` | empty | `name=url,...` probe endpoints for continuous ingestion |
+| `TELEMETRY_INTERVAL_SECONDS` | `5` | Collector cycle |
+| `DETECTION_ERROR_RATE` | `0.3` | Error ratio that opens an incident |
+| `DETECTION_LATENCY_P95_MS` | `1500` | p95 latency that opens an incident |
+| `DETECTION_COOLDOWN_SECONDS` | `180` | Suppress repeat detections per service and kind |
+| `SERVICE_DEPENDENCIES` | payment -> auth, redis, postgres | `svc:dep|dep,...` topology for correlation |
+| `CORRELATION_WINDOW_SECONDS` | `600` | Max gap between correlated incidents |
+| `FAULT_TARGETS` | demo services | `name=base-url,...` services exposing `/fault` |
+| `AI_ENABLED` | `true` | Run the LangGraph reasoning graph |
+| `AI_REQUIRED` | `false` | Fail the workflow instead of falling back to heuristics |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP endpoint, e.g. `http://jaeger:4318` |
+
 ## Testing
 
-Run the verification scripts:
-
 ```bash
-# On Linux/Mac
-./scripts/verify-phase1.sh
-
-# On Windows
-.\scripts\verify-phase1.bat
+pytest                                   # backend unit and API tests
+cd frontend && npm test -- --watchAll=false
+python scripts/e2e_fault_injection.py    # against a running compose stack
 ```
+
+Set `REDIS_URL` to run the Redis state tests against a real server and
+`DATABASE_URL` to test against PostgreSQL.
 
 ## Troubleshooting
 
 - **Port already in use**: Change ports in docker-compose.yml
 - **Database connection errors**: Ensure PostgreSQL is running and healthy
-- **Redis connection errors**: Ensure Redis is running and healthy
-
-
+- **Redis connection errors**: `/api/ops/overview` reports `incident_state_backend: memory` until Redis is reachable
+- **No traces in Jaeger**: check `OTEL_EXPORTER_OTLP_ENDPOINT` on the backend and demo services
 
 ## Observability
 
-Prometheus scrapes backend metrics and Grafana provides the operations dashboard.
-
-AI analysis is required. If Ollama is unavailable, the workflow is marked AI_ANALYSIS_FAILED and the error is recorded in its execution trace.
+- Scrape interval: 5s (backend, payment-service, auth-service)
+- Alert rules: `infrastructure/prometheus/alerts.yml`
+- Grafana: Prometheus + Jaeger datasources, *CascadeIQ Operations* dashboard (provisioned)
 
 ## Local AI Reasoning
 
-Install Ollama, run `ollama pull qwen2.5:7b`, and start the stack. Configure `LANGGRAPH_MODEL`, `OLLAMA_BASE_URL`, and `AI_REQUIRED`.
+```bash
+AI_ENABLED=true docker compose --profile ai up -d
+docker compose exec ollama ollama pull qwen2.5:7b
+```
+
+If Ollama is unreachable, analysis falls back to the rule-based agents and the
+error is logged in the workflow trace.
