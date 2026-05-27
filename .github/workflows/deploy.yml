@@ -171,7 +171,9 @@ jobs:
         env:
           PUBLIC_HOST: ${{ vars.PUBLIC_HOST }}
           PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+          SITE_ADDRESS: ${{ vars.SITE_ADDRESS }}
           HTTP_PORT: ${{ vars.HTTP_PORT }}
+          HTTPS_PORT: ${{ vars.HTTPS_PORT }}
           GRAFANA_PORT: ${{ vars.GRAFANA_PORT }}
           PROMETHEUS_PORT: ${{ vars.PROMETHEUS_PORT }}
           JAEGER_PORT: ${{ vars.JAEGER_PORT }}
@@ -179,11 +181,13 @@ jobs:
           AI_ENABLED: ${{ vars.AI_ENABLED }}
         run: |
           if [ "$ENVIRONMENT" = "production" ]; then
-            defaults=(80 3001 9090 16686)
+            defaults=(80 3001 9090 16686 443 8088)
           else
-            defaults=(8080 3101 9091 16687)
+            defaults=(8080 3101 9091 16687 8443 8188)
           fi
           http_port="${HTTP_PORT:-${defaults[0]}}"
+          https_port="${HTTPS_PORT:-${defaults[4]}}"
+          site="${SITE_ADDRESS:-:80}"
           host="${PUBLIC_HOST:-$DEPLOY_HOST}"
           ai="${AI_ENABLED:-false}"
           profiles=""
@@ -194,7 +198,10 @@ jobs:
           IMAGE_NAMESPACE=$IMAGE_NAMESPACE
           IMAGE_TAG=$IMAGE_TAG
           PUBLIC_HOST=$host
+          SITE_ADDRESS=$site
           HTTP_PORT=$http_port
+          HTTPS_PORT=$https_port
+          SMOKE_PORT=${defaults[5]}
           GRAFANA_PORT=${GRAFANA_PORT:-${defaults[1]}}
           PROMETHEUS_PORT=${PROMETHEUS_PORT:-${defaults[2]}}
           JAEGER_PORT=${JAEGER_PORT:-${defaults[3]}}
@@ -205,6 +212,9 @@ jobs:
           sed -i 's/^ *//' deploy/release.env
           if [ -n "$PUBLIC_URL" ]; then
             url="$PUBLIC_URL"
+          elif [ "${site:0:1}" != ":" ]; then
+            url="https://$site"
+            [ "$https_port" = "443" ] || url="$url:$https_port"
           elif [ "$http_port" = "80" ]; then
             url="http://$host"
           else
@@ -240,7 +250,7 @@ jobs:
             "GHCR_USER='${{ github.actor }}' GHCR_TOKEN=\$(cat) bash $REMOTE_DIR/deploy/deploy.sh"
 
       - name: Verify public endpoint
-        run: bash deploy/smoke_test.sh "${{ steps.release.outputs.url }}" 15
+        run: bash deploy/smoke_test.sh "${{ steps.release.outputs.url }}" 30
 
       - name: Summarise deployment
         if: always()
