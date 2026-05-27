@@ -1,1 +1,1 @@
-chore: enable Dependabot updates
+chore: add CodeQL analysis workflow
