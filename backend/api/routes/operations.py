@@ -33,6 +33,7 @@ def operations_overview() -> dict:
             "grafana": os.getenv("GRAFANA_PUBLIC_URL", "http://localhost:3001"),
             "prometheus": os.getenv("PROMETHEUS_PUBLIC_URL", "http://localhost:9090"),
             "jaeger": os.getenv("JAEGER_PUBLIC_URL", "http://localhost:16686"),
+            "alertmanager": os.getenv("ALERTMANAGER_PUBLIC_URL", "http://localhost:9093"),
         },
         "ai": {"enabled": settings.enabled, "required": settings.required, "model": settings.model},
         "incident_state_backend": incident_state.backend,

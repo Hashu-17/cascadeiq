@@ -28,5 +28,5 @@ def test_spans_produce_trace_ids():
 
 def test_ops_overview_lists_tool_links(client):
     overview = client.get("/api/ops/overview").json()
-    assert set(overview["links"]) == {"grafana", "prometheus", "jaeger"}
+    assert set(overview["links"]) == {"grafana", "prometheus", "jaeger", "alertmanager"}
     assert overview["ai"]["enabled"] is False

@@ -1,0 +1,26 @@
+route:
+  receiver: cascadeiq
+  group_by: [alertname, service]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: cascadeiq
+    webhook_configs:
+      - url: http://backend:8000/api/alerts/webhook
+        send_resolved: true
+  # To also notify Slack, put the webhook URL in a file on the host, mount it
+  # into the container and add:
+  #
+  # - name: cascadeiq
+  #   slack_configs:
+  #     - api_url_file: /etc/alertmanager/slack_url
+  #       channel: "#incidents"
+  #       send_resolved: true
+
+inhibit_rules:
+  # A down service also trips its error-rate and latency alerts; page once.
+  - source_matchers: [alertname="ServiceDown"]
+    target_matchers: [alertname=~"HighApiErrorRate|HighApiLatency"]
+    equal: [service]

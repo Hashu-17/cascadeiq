@@ -65,6 +65,7 @@ services:
       GRAFANA_PUBLIC_URL: http://localhost:3001
       PROMETHEUS_PUBLIC_URL: http://localhost:9090
       JAEGER_PUBLIC_URL: http://localhost:16686
+      ALERTMANAGER_PUBLIC_URL: http://localhost:9093
     depends_on:
       postgres:
         condition: service_healthy
@@ -109,6 +110,12 @@ services:
     volumes:
       - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infrastructure/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./infrastructure/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
   grafana:
     image: grafana/grafana:11.2.2
     ports:
