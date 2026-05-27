@@ -1,1 +1,1 @@
-docs: refresh setup and project overview
+fix: sync frontend lockfile with package.json
