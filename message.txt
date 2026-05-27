@@ -1,1 +1,1 @@
-docs: document deployment with GitHub Actions
+docs: describe architecture and operations runbook
