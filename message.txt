@@ -1,1 +1,1 @@
-test: unit test Prometheus alert rules
+docs: document HTTPS, alerting and Terraform setup
