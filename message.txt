@@ -1,1 +1,1 @@
-chore: add CodeQL analysis workflow
+chore: add Trivy secret and dependency scanning
