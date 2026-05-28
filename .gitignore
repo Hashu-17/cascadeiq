@@ -57,3 +57,6 @@ tools/
 
 # Local progress notes (do not track)
 PROGRESS.md
+
+# Downloaded datasets (RCAEval, chaos-lab cases)
+/data

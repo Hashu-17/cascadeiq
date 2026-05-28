@@ -1,0 +1,300 @@
+{
+  "data": {
+    "source": "RCAEval RE2 resource faults + RE3 code faults (OB, SS, TT)",
+    "cases": 353,
+    "held_out_for_replay": [
+      "re2ob_checkoutservice_cpu_3",
+      "re2ob_checkoutservice_mem_3",
+      "re2ob_checkoutservice_disk_3",
+      "re2ob_checkoutservice_delay_3",
+      "re2ob_checkoutservice_loss_3",
+      "re2ob_checkoutservice_socket_3",
+      "re3ob_cartservice_f1_3"
+    ],
+    "service_rows": 11203,
+    "services_per_case": {
+      "ob": 11,
+      "ss": 15,
+      "tt": 68
+    },
+    "faults": {
+      "code": 89,
+      "cpu": 44,
+      "delay": 44,
+      "disk": 44,
+      "loss": 44,
+      "mem": 44,
+      "socket": 44
+    }
+  },
+  "eda_root_cause_median_ratio": {
+    "code": {
+      "cpu_ratio": 0.33,
+      "mem_ratio": 0.2,
+      "diskio_ratio": 0.0,
+      "socket_ratio": 0.13,
+      "workload_ratio": -0.01,
+      "latency-90_ratio": 0.21,
+      "log_error_rate_change": 0.01,
+      "log_new_template_share": 0.36
+    },
+    "cpu": {
+      "cpu_ratio": 2.89,
+      "mem_ratio": 0.08,
+      "diskio_ratio": -0.12,
+      "socket_ratio": 0.2,
+      "workload_ratio": -0.01,
+      "latency-90_ratio": 1.46,
+      "log_error_rate_change": 0.0,
+      "log_new_template_share": 0.0
+    },
+    "delay": {
+      "cpu_ratio": -0.05,
+      "mem_ratio": 0.01,
+      "diskio_ratio": 0.0,
+      "socket_ratio": 0.17,
+      "workload_ratio": -0.08,
+      "latency-90_ratio": 3.83,
+      "log_error_rate_change": 0.0,
+      "log_new_template_share": 0.0
+    },
+    "disk": {
+      "cpu_ratio": 2.28,
+      "mem_ratio": 1.3,
+      "diskio_ratio": 9.72,
+      "socket_ratio": 0.21,
+      "workload_ratio": -0.0,
+      "latency-90_ratio": 0.92,
+      "log_error_rate_change": 0.0,
+      "log_new_template_share": 0.0
+    },
+    "loss": {
+      "cpu_ratio": -0.25,
+      "mem_ratio": 0.01,
+      "diskio_ratio": 0.0,
+      "socket_ratio": 0.19,
+      "workload_ratio": -0.58,
+      "latency-90_ratio": 3.8,
+      "log_error_rate_change": 0.0,
+      "log_new_template_share": 0.01
+    },
+    "mem": {
+      "cpu_ratio": 2.62,
+      "mem_ratio": 1.56,
+      "diskio_ratio": 0.0,
+      "socket_ratio": 0.3,
+      "workload_ratio": -0.01,
+      "latency-90_ratio": 2.44,
+      "log_error_rate_change": 0.0,
+      "log_new_template_share": 0.0
+    },
+    "socket": {
+      "cpu_ratio": 2.42,
+      "mem_ratio": 0.13,
+      "diskio_ratio": -0.1,
+      "socket_ratio": 0.89,
+      "workload_ratio": -0.01,
+      "latency-90_ratio": 1.95,
+      "log_error_rate_change": 0.0,
+      "log_new_template_share": 0.0
+    }
+  },
+  "cv_5fold": {
+    "localization": {
+      "baseline_max_anomaly": {
+        "AC@1": 0.125,
+        "AC@3": 0.705,
+        "Avg@5": 0.581
+      },
+      "logistic_regression": {
+        "AC@1": 0.952,
+        "AC@3": 0.994,
+        "Avg@5": 0.986
+      },
+      "random_forest": {
+        "AC@1": 0.955,
+        "AC@3": 0.994,
+        "Avg@5": 0.989
+      },
+      "gradient_boosting": {
+        "AC@1": 0.989,
+        "AC@3": 0.994,
+        "Avg@5": 0.994
+      }
+    },
+    "fault_type_macro_f1": {
+      "baseline_largest_ratio": 0.23,
+      "logistic_regression": 0.916,
+      "random_forest": 0.918,
+      "gradient_boosting": 0.898
+    },
+    "end_to_end_accuracy": {
+      "logistic_regression+logistic_regression": 0.884,
+      "logistic_regression+random_forest": 0.884,
+      "logistic_regression+gradient_boosting": 0.864,
+      "random_forest+logistic_regression": 0.892,
+      "random_forest+random_forest": 0.89,
+      "random_forest+gradient_boosting": 0.87,
+      "gradient_boosting+logistic_regression": 0.918,
+      "gradient_boosting+random_forest": 0.921,
+      "gradient_boosting+gradient_boosting": 0.901
+    }
+  },
+  "leave_one_system_out": {
+    "localization": {
+      "baseline_max_anomaly": {
+        "AC@1": 0.125,
+        "AC@3": 0.705,
+        "Avg@5": 0.581
+      },
+      "logistic_regression": {
+        "AC@1": 0.816,
+        "AC@3": 0.938,
+        "Avg@5": 0.914
+      },
+      "random_forest": {
+        "AC@1": 0.904,
+        "AC@3": 0.977,
+        "Avg@5": 0.964
+      },
+      "gradient_boosting": {
+        "AC@1": 0.898,
+        "AC@3": 0.972,
+        "Avg@5": 0.958
+      }
+    },
+    "fault_type_macro_f1": {
+      "baseline_largest_ratio": 0.23,
+      "logistic_regression": 0.684,
+      "random_forest": 0.666,
+      "gradient_boosting": 0.632
+    },
+    "end_to_end_accuracy": {
+      "logistic_regression+logistic_regression": 0.575,
+      "logistic_regression+random_forest": 0.578,
+      "logistic_regression+gradient_boosting": 0.544,
+      "random_forest+logistic_regression": 0.64,
+      "random_forest+random_forest": 0.646,
+      "random_forest+gradient_boosting": 0.615,
+      "gradient_boosting+logistic_regression": 0.635,
+      "gradient_boosting+random_forest": 0.637,
+      "gradient_boosting+gradient_boosting": 0.609
+    }
+  },
+  "selected": {
+    "localizer": "random_forest",
+    "fault_classifier": "logistic_regression"
+  },
+  "selection": {
+    "rule": "LOSO end-to-end accuracy; within 0.01 of the best, largest confidence-gate separation",
+    "candidates": {
+      "random_forest+logistic_regression": {
+        "e2e": 0.64,
+        "gate_separation": 0.251
+      },
+      "random_forest+random_forest": {
+        "e2e": 0.646,
+        "gate_separation": 0.11
+      },
+      "gradient_boosting+random_forest": {
+        "e2e": 0.637,
+        "gate_separation": 0.128
+      }
+    }
+  },
+  "confidence_gate": {
+    "cv_5fold": {
+      "threshold": 0.6,
+      "auto_triaged_share": 0.759,
+      "accuracy_on_auto_triaged": 0.948,
+      "accuracy_on_rest": 0.718
+    },
+    "leave_one_system_out": {
+      "threshold": 0.6,
+      "auto_triaged_share": 0.431,
+      "accuracy_on_auto_triaged": 0.783,
+      "accuracy_on_rest": 0.532
+    }
+  },
+  "fault_confusion_cv": {
+    "labels": [
+      "cpu",
+      "mem",
+      "disk",
+      "delay",
+      "loss",
+      "socket",
+      "code"
+    ],
+    "matrix": [
+      [
+        44,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        39,
+        5,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        5,
+        35,
+        0,
+        1,
+        0,
+        2
+      ],
+      [
+        1,
+        0,
+        0,
+        42,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        4,
+        37,
+        1,
+        2
+      ],
+      [
+        0,
+        1,
+        1,
+        0,
+        0,
+        42,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        87
+      ]
+    ]
+  },
+  "open_set_unknown_detection": {
+    "setup": "trained on RE2 resource faults only, leave-one-system-out",
+    "re2_known_faults_flagged_unknown": 0.08,
+    "re3_code_bugs_flagged_unknown": 0.674
+  }
+}

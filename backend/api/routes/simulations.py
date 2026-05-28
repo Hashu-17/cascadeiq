@@ -7,7 +7,7 @@ from api.routes.incidents import _build_incident_response
 from database import get_db
 from models.schemas import IncidentResponse
 from orchestration.ingestion import ingest_incident
-from simulations.generator import generate_incident_from_scenario
+from simulations.generator import generate_incident_from_scenario, list_scenarios
 
 router = APIRouter(prefix="/api/simulate", tags=["simulations"])
 
@@ -22,6 +22,11 @@ def _parse_timestamp(value) -> datetime:
         except ValueError:
             pass
     return datetime.now(timezone.utc)
+
+
+@router.get("/scenarios")
+def get_scenarios() -> list[str]:
+    return list_scenarios()
 
 
 @router.post("/{scenario}", response_model=IncidentResponse)
