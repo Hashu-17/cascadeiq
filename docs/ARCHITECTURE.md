@@ -41,12 +41,30 @@ dependency graph. In each cluster the root is the failing service none of whose
 own dependencies are failing, so `auth-service` is chosen over
 `payment-service` even when the payment failure is detected first.
 
+## Reasoning graph
+
+`backend/ai/graph.py` is a LangGraph state graph with a conditional route:
+
+```
+START -> classify --confident, known fault--> model_verdict -> END
+             \--otherwise--> description -> log_analysis -> deployment_analysis -> synthesize -> END
+```
+
+`classify` runs the root-cause model trained on RCAEval (`backend/ml/`,
+[root-cause-classifier.md](root-cause-classifier.md)) on the incident's per-service
+telemetry in ~17 ms. A verdict above the 0.6 confidence gate on a known fault is
+final and no LLM is called. Low confidence, an unknown fault or no telemetry sends
+the incident to the Ollama specialists, with the model's suspects in their prompts
+and its answer kept as one of the hypotheses. With `AI_ENABLED=false` the same
+gate decides between the model verdict and the rule-based agents.
+
 ## Root cause analysis
 
 `backend/rca/analyzer.py` combines the workflow's leading hypothesis with the
 correlation cluster. Incidents downstream of the root are marked `cascading`
 with the dependency path; the root incident lists its blast radius. The LangGraph
-synthesis prompt receives the same correlation context.
+synthesis prompt receives the same correlation context. Without correlated incidents,
+a root-cause model verdict on another service also marks the alert as a symptom of it.
 
 ## Incident state
 

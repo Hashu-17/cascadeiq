@@ -10,6 +10,9 @@ class IncidentReasoningState(TypedDict, total=False):
   raw_logs: str
   metadata: dict[str, Any]
   correlation: str
+  triage: dict[str, Any]
+  triage_context: str
+  route: str
   generated_description: str
   hypotheses: list[dict[str, Any]]
   synthesis: dict[str, Any]

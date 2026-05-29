@@ -22,6 +22,7 @@ Incident type: {incident_type}
 Description: {description}
 Raw logs:
 {raw_logs}
+Fast-path triage: {triage_context}
 """
 
 DEPLOYMENT_ANALYSIS_PROMPT = """
@@ -43,7 +44,12 @@ available evidence, and provide one actionable recommendation.
 If the correlation context shows an upstream dependency failing first, treat
 this incident as a symptom and attribute the cause to that dependency.
 
+The root-cause model localises the faulty service from per-service telemetry and is
+reliable at that (top-1 correct 90% of the time on unseen systems); its fault label is
+weaker. Prefer its service unless the logs clearly point elsewhere.
+
 Incident context: {context}
 Cross-service correlation: {correlation}
+Fast-path triage: {triage_context}
 Specialist hypotheses: {hypotheses}
 """

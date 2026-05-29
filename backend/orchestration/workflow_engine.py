@@ -126,6 +126,17 @@ def process_workflow_incident(incident: Incident, db: Session) -> Workflow:
     workflow.ai_provider = provider
     workflow.ai_model = result.get("model", settings.model)
     workflow.ai_error = None
+    verdict = result.get("triage")
+    if verdict:
+      route = result.get("route", "llm")
+      workflow.analysis_details = {"triage": verdict, "route": route}
+      trace_store.record(
+        workflow_id=workflow.workflow_id,
+        stage="triage",
+        message=(f"{verdict['source']}: {verdict['probable_cause']} ({verdict['confidence']:.0%}); "
+                 f"{'final, LLM skipped' if route == 'model' else 'routed to ' + route + ' analysis'}"),
+        status="completed",
+      )
     trace_store.record(
       workflow_id=workflow.workflow_id,
       stage="graph_completion",

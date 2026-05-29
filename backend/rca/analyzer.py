@@ -26,6 +26,7 @@ def build_rca(
     cluster: CorrelationCluster | None,
     graph: DependencyGraph,
     root_cause_hint: str | None = None,
+    suspect_service: str | None = None,
 ) -> dict:
     evidence: list[str] = []
     for hypothesis in hypotheses or []:
@@ -59,6 +60,15 @@ def build_rca(
             score = max(score, cluster.score)
         else:
             score = min(0.99, max(score, 0.5) + 0.05 * len(blast_radius))
+
+    elif suspect_service and suspect_service != service_name:
+        # No correlated incidents, but the model localised the fault to another service
+        # from per-service telemetry: the alerting service is showing a symptom.
+        root_service = suspect_service
+        cascading = True
+        dependency_path = graph.path(service_name, root_service)
+        root_cause = local_cause
+        evidence.append(f"root-cause model localised {root_service} from per-service telemetry")
 
     if cascading:
         recommendation = (f"Stabilise {root_service} first; {service_name} depends on it and "

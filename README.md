@@ -8,7 +8,10 @@ cause analysis with LangGraph.
 
 - Continuous telemetry collection and API failure detection (error rate, latency, availability)
 - Cross-service failure correlation using a service dependency graph
-- Root cause analysis via LangGraph + Ollama, with rule-based agents as fallback
+- Root-cause model trained on the RCAEval benchmark (360 real microservice failures): finds the
+  faulty service behind an alert and its fault type, 0.90 top-1 on a system it never saw
+- LangGraph routing: confident model verdicts are final, the rest go to Ollama specialist agents,
+  with rule-based agents as fallback
 - Fault injection for the demo services (`auth-service`, `payment-service`)
 - OpenTelemetry tracing (Jaeger), Prometheus metrics, Grafana dashboards
 - Live incident state in Redis, history in PostgreSQL
@@ -41,6 +44,7 @@ curl localhost:8000/api/correlations
 | Layer | Tech |
 | --- | --- |
 | API | FastAPI, SQLAlchemy, PostgreSQL, Redis |
+| ML | scikit-learn (random forest, logistic regression, isolation forest), pandas |
 | Reasoning | LangGraph, Ollama (`qwen2.5:7b`) |
 | Observability | OpenTelemetry, Jaeger, Prometheus, Grafana |
 | Frontend | React, nginx |
@@ -49,6 +53,7 @@ curl localhost:8000/api/correlations
 
 - [SETUP.md](SETUP.md) - local development, configuration, tests
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [docs/root-cause-classifier.md](docs/root-cause-classifier.md) - the trained model: data, features, evaluation
 - [docs/OPERATIONS.md](docs/OPERATIONS.md) - fault injection and investigation
 - [deploy/README.md](deploy/README.md) - deployment, HTTPS
 - [deploy/terraform/README.md](deploy/terraform/README.md) - Google Cloud host

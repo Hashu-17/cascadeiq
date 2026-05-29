@@ -25,6 +25,7 @@ def _build_incident_response(incident: Incident, workflow: Workflow | None) -> d
             "ai_model": workflow.ai_model,
             "ai_error": workflow.ai_error,
             "rca": workflow.rca,
+            "analysis_details": workflow.analysis_details,
         })
     return response
 

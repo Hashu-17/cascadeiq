@@ -31,4 +31,11 @@ def compute_rca(
         cluster=cluster,
         graph=dependency_graph,
         root_cause_hint=root_hint,
+        suspect_service=_model_suspect(workflow),
     )
+
+
+def _model_suspect(workflow: Workflow | None) -> str | None:
+    """The service the root-cause model localised from per-service telemetry, if any."""
+    verdict = ((workflow.analysis_details or {}) if workflow else {}).get("triage") or {}
+    return verdict.get("service") if verdict.get("source") == "model" else None

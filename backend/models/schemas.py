@@ -49,6 +49,7 @@ class IncidentResponse(BaseModel):
     ai_model: Optional[str] = None
     ai_error: Optional[str] = None
     rca: Optional[dict] = None
+    analysis_details: Optional[dict] = None
     hypotheses: list[AgentHypothesisResponse] = Field(default_factory=list)
     created_at: datetime
 
@@ -68,6 +69,7 @@ class WorkflowResponse(BaseModel):
     ai_model: Optional[str] = None
     ai_error: Optional[str] = None
     rca: Optional[dict] = None
+    analysis_details: Optional[dict] = None
     hypotheses: list[AgentHypothesisResponse] = Field(default_factory=list)
     updated_at: Optional[datetime] = None
     created_at: datetime
