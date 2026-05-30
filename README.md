@@ -10,6 +10,8 @@ cause analysis with LangGraph.
 - Cross-service failure correlation using a service dependency graph
 - Root-cause model trained on the RCAEval benchmark (360 real microservice failures): finds the
   faulty service behind an alert and its fault type, 0.90 top-1 on a system it never saw
+- Fault catalogue of 22 signatures with explicit evidence (expired certs, DNS, pool exhaustion,
+  bad deploys and migrations via CI/CD change events), no training needed
 - LangGraph routing: confident model verdicts are final, the rest go to Ollama specialist agents,
   with rule-based agents as fallback
 - Fault injection for the demo services (`auth-service`, `payment-service`)
@@ -54,6 +56,7 @@ curl localhost:8000/api/correlations
 - [SETUP.md](SETUP.md) - local development, configuration, tests
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - [docs/root-cause-classifier.md](docs/root-cause-classifier.md) - the trained model: data, features, evaluation
+- [docs/fault-catalogue.md](docs/fault-catalogue.md) - signatures and change events
 - [docs/OPERATIONS.md](docs/OPERATIONS.md) - fault injection and investigation
 - [deploy/README.md](deploy/README.md) - deployment, HTTPS
 - [deploy/terraform/README.md](deploy/terraform/README.md) - Google Cloud host

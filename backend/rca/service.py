@@ -36,6 +36,6 @@ def compute_rca(
 
 
 def _model_suspect(workflow: Workflow | None) -> str | None:
-    """The service the root-cause model localised from per-service telemetry, if any."""
+    """The service the root-cause model or a fault signature pointed at, if any."""
     verdict = ((workflow.analysis_details or {}) if workflow else {}).get("triage") or {}
-    return verdict.get("service") if verdict.get("source") == "model" else None
+    return verdict.get("service") if verdict.get("source") in ("model", "signature") else None

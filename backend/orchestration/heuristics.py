@@ -22,7 +22,7 @@ def run_heuristic_analysis(state: dict) -> dict:
     )
     result = run_all_agents(payload)
     hypotheses = [h.model_dump(mode="json") for h in result.hypotheses]
-    if verdict["source"] == "model":
+    if verdict["source"] != "keywords":
         hypotheses.append(model_hypothesis(verdict))
     if not hypotheses:
         raise RuntimeError("no heuristic agent produced a hypothesis")

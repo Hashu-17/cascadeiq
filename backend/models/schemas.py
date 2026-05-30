@@ -54,6 +54,21 @@ class IncidentResponse(BaseModel):
     created_at: datetime
 
 
+class ChangeCreate(BaseModel):
+    service_name: str
+    kind: str = Field(pattern="^(deploy|config|flag|migration)$")
+    description: str = ""
+    version: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+
+class ChangeResponse(ChangeCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: datetime
+
+
 class WorkflowResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

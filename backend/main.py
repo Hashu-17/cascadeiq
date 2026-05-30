@@ -12,6 +12,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.append(PROJECT_ROOT)
 
 from api.routes.alerts import router as alerts_router  # noqa: E402
+from api.routes.changes import router as changes_router  # noqa: E402
 from api.routes.correlations import router as correlations_router  # noqa: E402
 from api.routes.faults import router as faults_router  # noqa: E402
 from api.routes.incidents import router as incidents_router  # noqa: E402
@@ -65,6 +66,7 @@ app.include_router(correlations_router)
 app.include_router(faults_router)
 app.include_router(operations_router)
 app.include_router(alerts_router)
+app.include_router(changes_router)
 
 app.middleware("http")(collect_request_metrics)
 configure_tracing(app)

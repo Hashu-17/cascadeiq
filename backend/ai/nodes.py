@@ -12,7 +12,7 @@ def triage_node(state: IncidentReasoningState, model) -> dict:
     verdict = triage(state)
     route = "model" if verdict["confident"] else "llm"
     # On the LLM route the model's answer stays in as one hypothesis among the specialists'.
-    hypotheses = [model_hypothesis(verdict)] if route == "llm" and verdict["source"] == "model" else []
+    hypotheses = [model_hypothesis(verdict)] if route == "llm" and verdict["source"] != "keywords" else []
     return {"triage": verdict, "triage_context": triage_context(verdict), "route": route, "hypotheses": hypotheses}
 
 def model_verdict_node(state: IncidentReasoningState, model) -> dict:
@@ -30,7 +30,7 @@ def log_analysis_node(state: IncidentReasoningState, model) -> dict:
 
 def deployment_analysis_node(state: IncidentReasoningState, model) -> dict:
     prompt = DEPLOYMENT_ANALYSIS_PROMPT.format(
-        **{"correlation": "not available", **state},
+        **{"correlation": "not available", "changes": [], **state},
         description=state["generated_description"],
     )
     result = model.with_structured_output(AIHypothesis).invoke(prompt)

@@ -62,9 +62,21 @@ def test_low_confidence_goes_to_llm_specialists_with_model_context(monkeypatch):
   assert agents == ["root-cause-model", "log-agent", "deployment-agent"]
 
 
-def test_incident_without_telemetry_never_takes_the_fast_path():
-  verdict = triage(state_for("db-outage"))
+def test_incident_without_telemetry_or_signature_never_takes_the_fast_path():
+  verdict = triage(state_for("api-failure"))
   assert verdict["source"] == "keywords" and not verdict["confident"]
+
+
+def test_known_signature_is_final_and_names_its_service():
+  verdict = triage(state_for("db-outage"))
+  assert (verdict["source"], verdict["fault"], verdict["service"]) == ("signature", "connection_pool_exhausted", "auth-service")
+  assert verdict["confident"]
+
+
+def test_symptom_signature_alone_goes_to_investigation():
+  state = {**state_for("api-failure"), "raw_logs": "[t] bank: maintenance mode\n[t] payment: call to bank failed: 503 from bank"}
+  verdict = triage(state)
+  assert (verdict["fault"], verdict["service"]) == ("dependency_down", "bank") and not verdict["confident"]
 
 
 def test_unknown_fault_is_routed_not_labelled(monkeypatch):
@@ -86,8 +98,28 @@ def test_replay_through_the_api_localises_the_culprit_behind_the_alert(client):
   assert incident["rca"]["cascading"] is True
 
 
-def test_heuristic_path_keeps_rule_agents_without_telemetry(client):
-  incident = client.post("/api/simulate/db-outage").json()
+def test_heuristic_path_keeps_rule_agents_without_evidence(client):
+  incident = client.post("/api/simulate/api-failure").json()
   assert incident["analysis_details"]["route"] == "heuristic"
   assert incident["analysis_details"]["triage"]["source"] == "keywords"
-  assert incident["rca"]["root_cause_service"] == "auth-service"
+  assert incident["rca"]["root_cause_service"] == "payment-service"
+
+
+def test_change_event_turns_errors_into_a_bad_deploy_verdict(client):
+  from datetime import datetime, timedelta, timezone
+  now = datetime.now(timezone.utc)
+  change = {"service_name": "orders", "kind": "deploy", "description": "orders v2.3.1",
+            "created_at": (now - timedelta(minutes=3)).isoformat()}
+  assert client.post("/api/changes", json=change).status_code == 200
+  assert client.post("/api/changes", json={**change, "kind": "reboot"}).status_code == 422
+  assert client.get("/api/changes", params={"service": "orders"}).json()[0]["description"] == "orders v2.3.1"
+
+  incident = client.post("/api/incident", json={
+    "service_name": "gateway", "incident_type": "ERROR_RATE", "severity": "HIGH",
+    "raw_logs": "[t] orders: ERROR handling request /checkout\n[t] orders: ERROR handling request /checkout",
+    "timestamp": now.isoformat(),
+  }).json()
+  triage_ = incident["analysis_details"]["triage"]
+  assert (triage_["fault"], triage_["service"]) == ("bad_deploy", "orders")
+  assert triage_["signatures"][0]["changes"][0]["description"] == "orders v2.3.1"
+  assert incident["rca"]["root_cause_service"] == "orders"

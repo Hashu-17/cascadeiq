@@ -54,7 +54,8 @@ def test_ai_failure_falls_back_to_heuristics(db_session, monkeypatch):
     workflow = process_workflow_incident(incident, db_session)
 
     assert workflow.status == "TRIAGED"
-    assert workflow.ai_provider == "heuristic"
+    # "pool exhausted" is a known catalogue signature, so the fallback answers without the rule agents.
+    assert workflow.ai_provider == "fault-catalogue"
     stages = [t.stage for t in TraceStore(db_session).list_for_workflow(workflow.workflow_id)]
     assert "graph_failure" in stages
 

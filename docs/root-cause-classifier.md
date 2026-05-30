@@ -20,6 +20,8 @@ The model answers both from the telemetry around the incident:
 
 It also returns a confidence score, so confident answers can be auto-routed and the rest sent to a human.
 
+Faults with explicit evidence (expired certs, DNS, pool exhaustion, bad deploys, ...) are matched by the fault catalogue first; the model's fault type is used when nothing matches. See [fault-catalogue.md](fault-catalogue.md).
+
 ## 2. Dataset
 
 [RCAEval](https://github.com/phamquiluan/RCAEval), a public benchmark for root-cause analysis. Researchers deployed three real microservice systems, injected one fault per run, and recorded the telemetry:

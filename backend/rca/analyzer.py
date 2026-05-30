@@ -62,13 +62,13 @@ def build_rca(
             score = min(0.99, max(score, 0.5) + 0.05 * len(blast_radius))
 
     elif suspect_service and suspect_service != service_name:
-        # No correlated incidents, but the model localised the fault to another service
-        # from per-service telemetry: the alerting service is showing a symptom.
+        # No correlated incidents, but the model (from per-service telemetry) or a fault
+        # signature (from the logs) places the fault in another service: the alert is a symptom.
         root_service = suspect_service
         cascading = True
         dependency_path = graph.path(service_name, root_service)
         root_cause = local_cause
-        evidence.append(f"root-cause model localised {root_service} from per-service telemetry")
+        evidence.append(f"triage localised the fault to {root_service}")
 
     if cascading:
         recommendation = (f"Stabilise {root_service} first; {service_name} depends on it and "

@@ -50,13 +50,20 @@ START -> classify --confident, known fault--> model_verdict -> END
              \--otherwise--> description -> log_analysis -> deployment_analysis -> synthesize -> END
 ```
 
-`classify` runs the root-cause model trained on RCAEval (`backend/ml/`,
-[root-cause-classifier.md](root-cause-classifier.md)) on the incident's per-service
-telemetry in ~17 ms. A verdict above the 0.6 confidence gate on a known fault is
-final and no LLM is called. Low confidence, an unknown fault or no telemetry sends
+`classify` checks the fault catalogue ([fault-catalogue.md](fault-catalogue.md)) for
+explicit evidence in the logs and recent change events, then runs the root-cause model
+trained on RCAEval (`backend/ml/`, [root-cause-classifier.md](root-cause-classifier.md))
+on the incident's per-service telemetry in ~17 ms. A verdict above the 0.6 confidence
+gate on a known fault is final and no LLM is called. Low confidence, an unknown fault or no telemetry sends
 the incident to the Ollama specialists, with the model's suspects in their prompts
 and its answer kept as one of the hypotheses. With `AI_ENABLED=false` the same
 gate decides between the model verdict and the rule-based agents.
+
+## Change events
+
+CI/CD posts deploys, config pushes, flag flips and migrations to `POST /api/changes`.
+Changes in the 30 minutes before an incident feed the catalogue (a bad deploy is
+errors right after a deploy) and the deployment specialist's prompt.
 
 ## Root cause analysis
 

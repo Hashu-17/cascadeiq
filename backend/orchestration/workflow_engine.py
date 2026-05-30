@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from ai.errors import format_ai_error
 from ai.graph import run_reasoning_graph
 from ai.settings import settings
+from api.routes.changes import naive_utc, recent_changes
 from correlation.service import correlation_for_incident, describe_correlation
 from database import Incident, Workflow
 from observability.prometheus import WORKFLOW_DURATION, WORKFLOWS_COMPLETED
@@ -79,6 +80,7 @@ def process_workflow_incident(incident: Incident, db: Session) -> Workflow:
     )
 
     started = time.perf_counter()
+    at = naive_utc(incident.incident_timestamp or incident.created_at)
     state = {
       "incident_id": incident.incident_id,
       "service_name": incident.service_name,
@@ -88,6 +90,8 @@ def process_workflow_incident(incident: Incident, db: Session) -> Workflow:
       "raw_logs": incident.raw_logs or "",
       "metadata": incident.incident_metadata or {},
       "correlation": correlation_context,
+      "changes": recent_changes(db, at),
+      "at": at,
       "provider": "ollama",
       "model": settings.model,
     }

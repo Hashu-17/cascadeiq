@@ -34,6 +34,7 @@ Service: {service_name}
 Incident type: {incident_type}
 Description: {description}
 Metadata: {metadata}
+Changes in the 30 minutes before the alert: {changes}
 Cross-service correlation: {correlation}
 """
 

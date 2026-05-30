@@ -61,6 +61,17 @@ class Workflow(Base):
     created_at = Column(DateTime, default=_utc_now)
 
 
+class Change(Base):
+    """A deploy, config push, feature-flag flip or migration, posted by CI/CD."""
+    __tablename__ = "changes"
+    id = Column(Integer, primary_key=True, index=True)
+    service_name = Column(String, index=True)
+    kind = Column(String, index=True)
+    description = Column(String)
+    version = Column(String, nullable=True)
+    created_at = Column(DateTime, index=True)
+
+
 class ExecutionTraceModel(Base):
     __tablename__ = "execution_traces"
     id = Column(Integer, primary_key=True, index=True)

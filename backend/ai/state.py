@@ -10,6 +10,8 @@ class IncidentReasoningState(TypedDict, total=False):
   raw_logs: str
   metadata: dict[str, Any]
   correlation: str
+  changes: list[dict[str, Any]]
+  at: Any
   triage: dict[str, Any]
   triage_context: str
   route: str
