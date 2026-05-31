@@ -80,6 +80,27 @@ services:
       interval: 10s
       timeout: 3s
       retries: 12
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "worker.py"]
+    profiles: ["ai"]
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: cascadeiq-worker
+      DATABASE_URL: postgresql://cascadeiq:cascadeiq@postgres:5432/cascadeiq
+      REDIS_URL: redis://redis:6379
+      LANGGRAPH_MODEL: qwen2.5:7b
+      OLLAMA_EMBED_MODEL: nomic-embed-text
+      OLLAMA_BASE_URL: http://ollama:11434
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ollama:
+        condition: service_started
   frontend:
     build: ./frontend
     ports:

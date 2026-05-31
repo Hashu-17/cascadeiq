@@ -59,6 +59,14 @@ the incident to the Ollama specialists, with the model's suspects in their promp
 and its answer kept as one of the hypotheses. With `AI_ENABLED=false` the same
 gate decides between the model verdict and the rule-based agents.
 
+## Investigation agent
+
+`backend/worker.py` consumes the Redis `incident_queue`. Incidents the classify node
+didn't settle, and every CRITICAL one, go to a second LangGraph graph: a tool loop
+where the LLM queries the model's ranking, per-service metrics, logs, signatures,
+change events and runbooks, then submits a diagnosis. Proposed remediations wait for
+a human (`POST /api/workflows/{id}/actions/{i}`). See [investigation-agent.md](investigation-agent.md).
+
 ## Change events
 
 CI/CD posts deploys, config pushes, flag flips and migrations to `POST /api/changes`.

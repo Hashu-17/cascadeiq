@@ -67,6 +67,8 @@ The development server proxies `/api` to `http://localhost:8000`.
 | `FAULT_TARGETS` | demo services | `name=base-url,...` services exposing `/fault` |
 | `AI_ENABLED` | `true` | Run the LangGraph reasoning graph |
 | `AI_REQUIRED` | `false` | Fail the workflow instead of falling back to heuristics |
+| `LANGGRAPH_MODEL` | `qwen2.5:7b` | Ollama model for the specialists and the investigation agent |
+| `OLLAMA_EMBED_MODEL` | `nomic-embed-text` | Runbook retrieval; TF-IDF if it isn't pulled |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP endpoint, e.g. `http://jaeger:4318` |
 
 ## Testing
@@ -98,7 +100,10 @@ Set `REDIS_URL` to run the Redis state tests against a real server and
 ```bash
 AI_ENABLED=true docker compose --profile ai up -d
 docker compose exec ollama ollama pull qwen2.5:7b
+docker compose exec ollama ollama pull nomic-embed-text
 ```
 
-If Ollama is unreachable, analysis falls back to the rule-based agents and the
-error is logged in the workflow trace.
+The `ai` profile also starts the worker that runs the investigation agent
+([docs/investigation-agent.md](docs/investigation-agent.md)). If Ollama is
+unreachable, analysis falls back to the rule-based agents and the error is
+logged in the workflow trace.

@@ -57,6 +57,7 @@ class Workflow(Base):
     hypotheses = Column(JSON, default=list)
     rca = Column(JSON, nullable=True)
     analysis_details = Column(JSON, nullable=True)
+    agent_report = Column(JSON, nullable=True)
     updated_at = Column(DateTime, default=_utc_now)
     created_at = Column(DateTime, default=_utc_now)
 
@@ -119,4 +120,7 @@ def ensure_schema():
             )
             connection.execute(
                 text("ALTER TABLE workflows ADD COLUMN IF NOT EXISTS analysis_details JSON")
+            )
+            connection.execute(
+                text("ALTER TABLE workflows ADD COLUMN IF NOT EXISTS agent_report JSON")
             )

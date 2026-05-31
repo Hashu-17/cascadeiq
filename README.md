@@ -14,6 +14,8 @@ cause analysis with LangGraph.
   bad deploys and migrations via CI/CD change events), no training needed
 - LangGraph routing: confident model verdicts are final, the rest go to Ollama specialist agents,
   with rule-based agents as fallback
+- Investigation agent: a LangGraph tool loop on Ollama that checks metrics, logs, changes and runbooks
+  for uncertain incidents and proposes fixes a human must approve
 - Fault injection for the demo services (`auth-service`, `payment-service`)
 - OpenTelemetry tracing (Jaeger), Prometheus metrics, Grafana dashboards
 - Live incident state in Redis, history in PostgreSQL
@@ -57,6 +59,7 @@ curl localhost:8000/api/correlations
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - [docs/root-cause-classifier.md](docs/root-cause-classifier.md) - the trained model: data, features, evaluation
 - [docs/fault-catalogue.md](docs/fault-catalogue.md) - signatures and change events
+- [docs/investigation-agent.md](docs/investigation-agent.md) - the tool-using agent and human approval
 - [docs/OPERATIONS.md](docs/OPERATIONS.md) - fault injection and investigation
 - [deploy/README.md](deploy/README.md) - deployment, HTTPS
 - [deploy/terraform/README.md](deploy/terraform/README.md) - Google Cloud host

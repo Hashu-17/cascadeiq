@@ -50,8 +50,13 @@ class IncidentResponse(BaseModel):
     ai_error: Optional[str] = None
     rca: Optional[dict] = None
     analysis_details: Optional[dict] = None
+    agent_report: Optional[dict] = None
     hypotheses: list[AgentHypothesisResponse] = Field(default_factory=list)
     created_at: datetime
+
+
+class ActionDecision(BaseModel):
+    decision: str = Field(pattern="^(approve|reject)$")
 
 
 class ChangeCreate(BaseModel):
@@ -85,6 +90,7 @@ class WorkflowResponse(BaseModel):
     ai_error: Optional[str] = None
     rca: Optional[dict] = None
     analysis_details: Optional[dict] = None
+    agent_report: Optional[dict] = None
     hypotheses: list[AgentHypothesisResponse] = Field(default_factory=list)
     updated_at: Optional[datetime] = None
     created_at: datetime
