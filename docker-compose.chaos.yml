@@ -1,0 +1,61 @@
+# Fault-injection lab: a small shop to break on purpose, plus the campaign runner.
+#   docker compose -f docker-compose.yml -f docker-compose.chaos.yml up -d --build
+#   docker compose -f docker-compose.yml -f docker-compose.chaos.yml run --rm chaos-runner      # ~2.5 h
+#   docker compose -f docker-compose.yml -f docker-compose.chaos.yml run --rm chaos-runner python -m chaos.evaluate
+# The lab services are separate from payment-service and auth-service: they exist to be broken
+# in many more ways, and record RCAEval-format metrics so the same feature code applies.
+x-lab: &lab
+  build: ./infrastructure/chaos
+  restart: unless-stopped
+
+services:
+  shop-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+      POSTGRES_DB: shop
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop"]
+      interval: 5s
+      retries: 10
+
+  gateway:
+    <<: *lab
+    environment: {SERVICE: gateway}
+
+  auth:
+    <<: *lab
+    environment: {SERVICE: auth}
+
+  orders:
+    <<: *lab
+    environment: {SERVICE: orders, PAYMENT_URL: "http://payment:8000", PRICE_MULTIPLIER: "1.0"}
+    depends_on: {shop-db: {condition: service_healthy}}
+
+  payment:
+    <<: *lab
+    environment: {SERVICE: payment}
+    volumes: [lab_certs:/certs:ro]
+    tmpfs: ["/receipts:size=16m"]
+    depends_on: {shop-db: {condition: service_healthy}, bank: {condition: service_started}}
+
+  bank:
+    <<: *lab
+    environment: {SERVICE: bank}
+    volumes: [lab_certs:/certs]
+
+  chaos-runner:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "chaos.campaign", "--reps", "3"]
+    environment:
+      CASCADEIQ_URL: http://backend:8000
+      CHAOS_DATA_DIR: /data/chaos
+    volumes: ["./data/chaos:/data/chaos", "./backend/ml/reports:/app/ml/reports"]
+    depends_on: [gateway, auth, orders, payment, bank, backend]
+    profiles: [campaign]
+
+volumes:
+  lab_certs:

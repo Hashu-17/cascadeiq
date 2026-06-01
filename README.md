@@ -17,6 +17,8 @@ cause analysis with LangGraph.
 - Investigation agent: a LangGraph tool loop on Ollama that checks metrics, logs, changes and runbooks
   for uncertain incidents and proposes fixes a human must approve
 - Fault injection for the demo services (`auth-service`, `payment-service`)
+- Fault-injection lab: a five-service shop where 19 real faults (expired TLS cert, full disk,
+  postgres deadlock, exhausted pool, renamed column, ...) are recorded in RCAEval's format
 - OpenTelemetry tracing (Jaeger), Prometheus metrics, Grafana dashboards
 - Live incident state in Redis, history in PostgreSQL
 - Alertmanager routing for the Prometheus alert rules

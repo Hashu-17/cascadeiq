@@ -1,6 +1,7 @@
 from functools import lru_cache
 
 import joblib
+import numpy as np
 import pandas as pd
 
 from ml.train import MODEL_PATH, add_case_relative, novelty_score
@@ -32,7 +33,9 @@ def predict_root_cause(telemetry: list[dict], bundle: dict | None = None) -> dic
     X = df[bundle["columns"]]
 
     scores = bundle["localizer"].predict_proba(X)[:, 1]
-    df = df.assign(share=scores / scores.sum()).sort_values("share", ascending=False)
+    # No service looks like a root cause at all: spread the share evenly instead of dividing by 0.
+    share = scores / scores.sum() if scores.sum() > 0 else np.full(len(scores), 1 / len(scores))
+    df = df.assign(share=share).sort_values("share", ascending=False)
     top = df.iloc[[0]]
     proba = bundle["fault_classifier"].predict_proba(top[bundle["columns"]])[0]
     fault_rank = sorted(zip(bundle["fault_classifier"].classes_, proba), key=lambda p: p[1], reverse=True)

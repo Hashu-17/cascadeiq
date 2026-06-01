@@ -39,6 +39,13 @@ def test_replay_fault_type_mostly_correct():
     assert correct >= 5
 
 
+def test_flat_telemetry_gives_low_confidence_not_nan():
+    flat = [{"service": s, "cpu_ratio": 0.0} for s in ("a", "b", "c", "d")]
+    pred = predict_root_cause(flat)
+    assert 0 <= pred["confidence"] <= 0.25
+    assert all(p == 0.25 for _, p in pred["suspect_services"])
+
+
 def test_code_bug_replay_is_localised():
     pred = predict_root_cause(REPLAYS["replay-code"]["telemetry"])
     assert pred["service"] == "cartservice"
