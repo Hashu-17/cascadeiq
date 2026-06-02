@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import AgentReasoningPanel from './AgentReasoningPanel';
+import InvestigationPanel from './InvestigationPanel';
 import RootCausePanel from './RootCausePanel';
 import TraceTimeline from './TraceTimeline';
+import TriagePanel from './TriagePanel';
+import { metadataValue } from '../utils/triage';
 
-function IncidentDetail({ incident, traces = [], loadingTraces = false, onStatusChange, jaegerUrl }) {
+function IncidentDetail({ incident, traces = [], loadingTraces = false, onStatusChange, onDecideAction, jaegerUrl }) {
   const [showRawLogs, setShowRawLogs] = useState(true);
 
   if (!incident) {
@@ -63,6 +66,8 @@ function IncidentDetail({ incident, traces = [], loadingTraces = false, onStatus
         )}
       </div>
 
+      <TriagePanel details={incident.analysis_details} />
+
       <RootCausePanel
         rca={incident.rca}
         traceId={incident.incident_metadata?.trace_id}
@@ -91,7 +96,7 @@ function IncidentDetail({ incident, traces = [], loadingTraces = false, onStatus
                 <span className="meta-label">Payload Metadata:</span>
                 {Object.entries(incident.incident_metadata).map(([k, v]) => (
                   <span key={k} className="meta-pill">
-                    {k}: <strong>{String(v)}</strong>
+                    {k}: <strong>{metadataValue(k, v)}</strong>
                   </span>
                 ))}
               </div>
@@ -106,6 +111,12 @@ function IncidentDetail({ incident, traces = [], loadingTraces = false, onStatus
         probableCause={incident.probable_cause}
         confidence={incident.confidence}
         summary={incident.analysis_summary}
+      />
+
+      <InvestigationPanel
+        report={incident.agent_report}
+        workflowId={incident.workflow_id}
+        onDecide={onDecideAction}
       />
 
       {/* Phase 4 Observability Traces Timeline */}

@@ -7,7 +7,7 @@ import IncidentDetail from './components/IncidentDetail';
 import ServiceHealthPanel from './components/ServiceHealthPanel';
 import FaultInjectionPanel from './components/FaultInjectionPanel';
 import CorrelationPanel from './components/CorrelationPanel';
-import { API_URL, fetchIncidents, simulateIncident, updateIncidentStatus } from './services/api';
+import { API_URL, decideAction, fetchIncidents, simulateIncident, updateIncidentStatus } from './services/api';
 import { fetchWorkflowTraces } from './services/traces';
 import {
   clearFault,
@@ -156,6 +156,15 @@ function App() {
     }
   }
 
+  async function handleDecideAction(workflowId, index, decision) {
+    try {
+      await decideAction(workflowId, index, decision);
+      await loadIncidents(false);
+    } catch (err) {
+      setError(err.message || 'Unable to record the decision');
+    }
+  }
+
   function handleSelectIncident(incidentId) {
     setSelectedIncidentId(incidentId);
     setView('incidents');
@@ -234,6 +243,7 @@ function App() {
               traces={traces}
               loadingTraces={loadingTraces}
               onStatusChange={handleStatusChange}
+              onDecideAction={handleDecideAction}
               jaegerUrl={overview?.links?.jaeger}
             />
           </div>

@@ -1269,3 +1269,73 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Fast-path triage and investigation agent */
+.triage-card,
+.investigation-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 18px 20px;
+}
+
+.triage-verdict {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 4px;
+}
+
+.badge-final {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--accent-emerald);
+}
+
+.badge-routed {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--accent-amber);
+}
+
+.suspect-list {
+  margin-top: 12px;
+}
+
+.suspect-row {
+  display: grid;
+  grid-template-columns: 180px 1fr 48px;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.suspect-name {
+  font-family: monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.action-list {
+  margin-top: 12px;
+}
+
+.action-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.action-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.replay-select {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+  padding: 6px 8px;
+}

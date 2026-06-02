@@ -15,6 +15,20 @@ function getAgentMeta(agentName) {
       color: '#a855f7',
     };
   }
+  if (agentName === 'root-cause-model') {
+    return {
+      displayName: 'Root-Cause Model',
+      role: 'Trained on RCAEval (random forest + logistic regression)',
+      color: '#f59e0b',
+    };
+  }
+  if (agentName === 'fault-catalogue') {
+    return {
+      displayName: 'Fault Catalogue',
+      role: 'Known signatures in logs and change events',
+      color: '#ef4444',
+    };
+  }
   return {
     displayName: agentName || 'Operational Agent',
     role: 'Autonomous Reasoning',

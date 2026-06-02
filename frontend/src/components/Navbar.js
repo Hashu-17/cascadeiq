@@ -6,6 +6,9 @@ const scenarios = [
   { id: 'traffic-spike', label: 'Traffic Surge (Queue)' },
 ];
 
+// Real recorded failures from the RCAEval benchmark, held out of training.
+const replays = ['cpu', 'mem', 'disk', 'delay', 'loss', 'socket', 'code'];
+
 const views = [
   { id: 'incidents', label: 'Incidents' },
   { id: 'services', label: 'Services & Faults' },
@@ -59,6 +62,17 @@ function Navbar({ onSimulate, isSimulating, view, onViewChange, links = {}, envi
               {isSimulating === id ? 'Simulating...' : label}
             </button>
           ))}
+          <select
+            className="replay-select"
+            value=""
+            disabled={isSimulating !== null}
+            onChange={e => e.target.value && onSimulate(e.target.value)}
+          >
+            <option value="">{isSimulating?.startsWith('replay-') ? 'Replaying...' : 'RCAEval replay...'}</option>
+            {replays.map(fault => (
+              <option key={fault} value={`replay-${fault}`}>{fault}</option>
+            ))}
+          </select>
         </div>
       </div>
     </header>
