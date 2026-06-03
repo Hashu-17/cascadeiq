@@ -57,7 +57,7 @@ Faults with explicit evidence (expired certs, DNS, pool exhaustion, bad deploys,
 - **Delay and loss look alike on latency.** Loss also drops the workload (dropped requests), which is what separates them.
 - **For code bugs the logs matter, but not as error counts.** The error-rate change is still ~0 (median 0.01). What changes is *which* lines appear: a median 36% of the root service's post-alert lines use a log template it never printed before, against ~0% for every resource fault. Part of that is the benchmark redeploying the service to inject the bug (startup lines), part is new exception paths.
 - **Code bugs are quiet in metrics:** median CPU change 0.33 against 2.3–2.9 for stress faults.
-- **Failures spread.** A broken service slows the services that call it, so "the service whose metrics moved most" picks the right one only 16% of the time.
+- **Failures spread.** A broken service slows the services that call it, so "the service whose metrics moved most" picks the right one only 13% of the time.
 
 ## 4. Feature engineering
 
