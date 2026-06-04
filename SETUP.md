@@ -103,6 +103,8 @@ docker compose exec ollama ollama pull qwen2.5:7b
 docker compose exec ollama ollama pull nomic-embed-text
 ```
 
+With an NVIDIA GPU, add `-f docker-compose.yml -f docker-compose.gpu.yml` to the `up` command.
+
 The `ai` profile also starts the worker that runs the investigation agent
 ([docs/investigation-agent.md](docs/investigation-agent.md)). If Ollama is
 unreachable, analysis falls back to the rule-based agents and the error is

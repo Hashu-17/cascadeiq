@@ -65,6 +65,7 @@ docker compose exec ollama ollama pull nomic-embed-text   # optional; TF-IDF oth
 docker compose logs -f worker
 ```
 
+- **NVIDIA GPU:** add `-f docker-compose.gpu.yml` (needs the NVIDIA Container Toolkit).
 - **Mac:** Docker has no GPU access, so Ollama in a container is CPU-only and slow. Run Ollama natively and set `OLLAMA_BASE_URL=http://host.docker.internal:11434`.
 - **8 GB RAM:** `LANGGRAPH_MODEL=qwen2.5:3b`.
 

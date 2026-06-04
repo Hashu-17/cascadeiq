@@ -1,0 +1,11 @@
+# NVIDIA GPU for Ollama (needs the NVIDIA Container Toolkit):
+#   AI_ENABLED=true docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile ai up -d
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
